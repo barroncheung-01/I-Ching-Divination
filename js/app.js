@@ -1,0 +1,678 @@
+(function () {
+  const HISTORY_KEY = "barron-iching-casts-v1";
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const castButton = document.getElementById("cast");
+  const status = document.getElementById("status");
+  const results = document.getElementById("results");
+  const historyBox = document.getElementById("history");
+  const questionBox = document.getElementById("question");
+
+  const QUESTION_KEY = "barron-iching-question-v1";
+  const DEFAULT_QUESTION = "這個處方是否適合病人服用？會否對他健康有助？";
+
+  function fitQuestion() {
+    if (!questionBox) return;
+    if (window.CSS && CSS.supports && CSS.supports("field-sizing", "content")) return;
+    questionBox.style.height = "auto";
+    questionBox.style.height = questionBox.scrollHeight + "px";
+  }
+
+  function currentQuestion() {
+    return questionBox ? questionBox.value.trim() : DEFAULT_QUESTION;
+  }
+
+  if (questionBox) {
+    try {
+      const saved = localStorage.getItem(QUESTION_KEY);
+      questionBox.value = saved === null ? DEFAULT_QUESTION : saved;
+    } catch (err) {
+      questionBox.value = DEFAULT_QUESTION;
+    }
+    questionBox.placeholder = "（可輸入所問）";
+    questionBox.addEventListener("input", () => {
+      fitQuestion();
+      shotReady = null;
+      try {
+        localStorage.setItem(QUESTION_KEY, questionBox.value);
+      } catch (err) {
+        /* private mode */
+      }
+    });
+    window.addEventListener("resize", fitQuestion);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuestion);
+    fitQuestion();
+  }
+
+  function el(tag, props, children) {
+    const node = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach((key) => {
+        const value = props[key];
+        if (key === "class") node.className = value;
+        else if (key === "text") node.textContent = value;
+        else if (value != null) node.setAttribute(key, value);
+      });
+    }
+    (children || []).forEach((child) => {
+      if (child != null) node.append(child);
+    });
+    return node;
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function figure(views, title) {
+    const rows = views.map((view) => {
+      const bar = view.yang
+        ? el("span", { class: "bar" })
+        : el("span", { class: "bar broken" }, [el("i"), el("i")]);
+      const row = el(
+        "div",
+        { class: view.changing ? "yao changing" : "yao" },
+        [
+          el("p", { class: "pos", text: view.label }),
+          bar,
+          el("p", { class: "mark", text: view.mark }),
+        ]
+      );
+      const state = view.changing ? "，變" : "，不變";
+      row.setAttribute(
+        "aria-label",
+        view.label + (view.yang ? "，陽" : "，陰") + state + (view.mark ? "，" + view.mark : "")
+      );
+      return row;
+    });
+    return el("div", { class: "figure", role: "img", "aria-label": title }, rows);
+  }
+
+  function hexCard(hex, views, role, note) {
+    const aria = role + "，" + note + "，" + hex.fullName;
+    const children = [
+      el("p", { class: "role", text: role }),
+      el("p", { class: "role-note", text: note }),
+      figure(views, aria),
+      el("h3", { class: "hex-name", text: "第" + hex.number + "卦 · " + hex.name }),
+      el("p", { class: "full-name", text: hex.fullName }),
+    ];
+    if (hex.judgment.length <= 18) {
+      children.push(el("p", { class: "judgment", text: hex.judgment }));
+    }
+    return el("article", { class: "hex-card" }, children);
+  }
+
+  function render(cast) {
+    results.hidden = false;
+    results.replaceChildren();
+
+    const line = cast.changing[0];
+    const j = cast.judgment;
+
+    const changingSection = el("section", { class: "panel answer", id: "lines" }, [
+      el("h2", {}, ["變爻", el("span", { class: "role-note", text: "服藥過程的關鍵轉折與變數 · 最重要的答案" })]),
+      el("article", { class: "line-block" }, [
+        el("h3", { class: "answer-label", text: line.label }),
+        el("p", { class: "quote answer-quote", text: line.classical }),
+      ]),
+    ]);
+    if (j) {
+      const verdict = el("div", { class: "verdict verdict-" + j.kind, id: "verdict" }, [
+        el("p", { class: "verdict-k", text: "判斷" }),
+        el("p", { class: "verdict-main", text: j.verdict }),
+      ]);
+      if (j.trendText) verdict.append(el("p", { class: "verdict-trend", text: j.trendText }));
+      changingSection.append(verdict);
+    }
+
+    results.append(
+      el("div", { class: "pair" }, [
+        hexCard(cast.primary, cast.views, "本卦", "病機現狀與處方契合度"),
+        hexCard(cast.result, cast.resultViews, "之卦", "最終療效與預後趨勢"),
+      ]),
+      changingSection,
+      el("section", { class: "panel", id: "primary-reading" }, [
+        el("h2", { text: "本卦" }),
+        el("p", { class: "reading", text: cast.primaryReading.primary.text }),
+      ]),
+      el("section", { class: "panel", id: "result-reading" }, [
+        el("h2", { text: "之卦" }),
+        el("p", { class: "reading", text: cast.resultReading.result.text }),
+      ]),
+      el("p", { class: "note", text: "僅供參照，不能代替臨床判斷。" }),
+      shotBar(cast)
+    );
+    status.textContent = cast.primary.name + "之" + cast.result.name + "，變爻" + line.label + "。";
+  }
+
+  /* ---------- 一鍵截圖 ---------- */
+
+  const SHOT = {
+    paper: "#fbf8f3",
+    ink: "#1d1915",
+    soft: "#5e564c",
+    line: "#ddd4c6",
+    red: "#9d2c2c",
+    moss: "#2c4a43",
+    serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
+  };
+
+  /* The image is drawn ahead of time, so the tap can open the share sheet
+     directly (iPhone only allows sharing straight from a tap). */
+  let shotReady = null; // { cast, question, blob }
+
+  function prepareShot(cast) {
+    const question = currentQuestion();
+    if (shotReady && shotReady.cast === cast && shotReady.question === question && shotReady.blob) {
+      return Promise.resolve(shotReady.blob);
+    }
+    const entry = { cast, question, blob: null };
+    shotReady = entry;
+    return makeShot(cast).then((blob) => {
+      entry.blob = blob;
+      return blob;
+    });
+  }
+
+  function shotBar(cast) {
+    const button = el("button", { class: "shot-btn", type: "button", text: "一鍵截圖" });
+    const note = el("p", { class: "shot-status", role: "status" });
+    prepareShot(cast).catch((err) => console.error(err));
+    button.addEventListener("click", () => {
+      const question = currentQuestion();
+      if (shotReady && shotReady.cast === cast && shotReady.question === question && shotReady.blob) {
+        deliverShot(shotReady.blob, note).catch((err) => console.error(err));
+        return;
+      }
+      button.disabled = true;
+      note.textContent = "正在產生圖片…";
+      prepareShot(cast)
+        .then((blob) => deliverShot(blob, note))
+        .catch((err) => {
+          console.error(err);
+          note.textContent = "圖片未能產生，請再試一次。";
+        })
+        .then(() => {
+          button.disabled = false;
+        });
+    });
+    return el("div", { class: "shot-bar" }, [button, note]);
+  }
+
+  function wrapText(ctx, text, maxWidth) {
+    const lines = [];
+    String(text).split("\n").forEach((para) => {
+      if (para === "") {
+        lines.push("");
+        return;
+      }
+      let line = "";
+      Array.from(para).forEach((ch) => {
+        const trial = line + ch;
+        if (line && ctx.measureText(trial).width > maxWidth) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = trial;
+        }
+      });
+      lines.push(line);
+    });
+    return lines;
+  }
+
+  async function ensureFonts() {
+    if (!document.fonts || !document.fonts.load) return;
+    try {
+      await Promise.all([
+        document.fonts.load('400 32px "Noto Serif TC"', "所問本卦變爻之卦"),
+        document.fonts.load('600 32px "Noto Serif TC"', "所問本卦變爻之卦"),
+      ]);
+      await document.fonts.ready;
+    } catch (err) {
+      /* fall back to system serif */
+    }
+  }
+
+  function drawFigure(ctx, views, cx, top) {
+    const barW = 190;
+    const barH = 18;
+    const gap = 14;
+    const rowH = barH + gap;
+    const left = cx - barW / 2;
+    ctx.textBaseline = "middle";
+    views.forEach((view, i) => {
+      const mid = top + i * rowH + barH / 2;
+      const color = view.changing ? SHOT.red : SHOT.ink;
+      ctx.fillStyle = view.changing ? SHOT.red : SHOT.soft;
+      ctx.font = "400 24px " + SHOT.serif;
+      ctx.textAlign = "right";
+      ctx.fillText(view.label, left - 18, mid);
+      ctx.fillStyle = color;
+      if (view.yang) {
+        ctx.fillRect(left, mid - barH / 2, barW, barH);
+      } else {
+        const seg = barW * 0.43;
+        ctx.fillRect(left, mid - barH / 2, seg, barH);
+        ctx.fillRect(left + barW - seg, mid - barH / 2, seg, barH);
+      }
+      if (view.mark) {
+        ctx.fillStyle = SHOT.red;
+        ctx.font = "400 30px " + SHOT.serif;
+        ctx.textAlign = "center";
+        ctx.fillText(view.mark, left + barW + 30, mid + 1);
+      }
+    });
+    ctx.textBaseline = "alphabetic";
+    return views.length * rowH - gap;
+  }
+
+  async function makeShot(cast) {
+    await ensureFonts();
+    const W = 750;
+    const pad = 56;
+    const inner = W - pad * 2;
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const question = currentQuestion();
+    const items = [];
+
+    // Pass 1: lay out with a measuring context.
+    ctx.font = "600 34px " + SHOT.serif;
+    const qLines = question ? wrapText(ctx, "「" + question + "」", inner) : ["（未填所問）"];
+
+    const lineItems = cast.changing.slice(0, 1).map((item) => ({ label: item.label, text: item.classical }));
+    ctx.font = "400 34px " + SHOT.serif;
+    lineItems.forEach((item) => {
+      item.lines = item.text ? wrapText(ctx, item.text, inner - 26) : [];
+    });
+    const judgment = cast.judgment;
+    ctx.font = "600 31px " + SHOT.serif;
+    const verdictLines = judgment ? wrapText(ctx, judgment.verdict, inner - 28) : [];
+    ctx.font = "400 27px " + SHOT.serif;
+    const trendLines = judgment && judgment.trendText ? wrapText(ctx, judgment.trendText, inner - 28) : [];
+
+    const figH = 6 * 32 - 14;
+    let y = 0;
+    const ops = [];
+    const rule = (yy) => ops.push((c) => {
+      c.strokeStyle = SHOT.line;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(pad, yy);
+      c.lineTo(W - pad, yy);
+      c.stroke();
+    });
+    const heading = (title, note) => {
+      const top = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.textBaseline = "alphabetic";
+        c.fillStyle = SHOT.moss;
+        c.font = "600 32px " + SHOT.serif;
+        c.fillText(title, pad, top + 32);
+        if (note) {
+          const w = c.measureText(title).width;
+          c.fillStyle = SHOT.soft;
+          c.font = "400 26px " + SHOT.serif;
+          c.fillText(note, pad + w + 18, top + 31);
+        }
+      });
+      y += 32;
+    };
+    const hexBlock = (hex, views) => {
+      y += 26;
+      const top = y;
+      ops.push((c) => {
+        drawFigure(c, views, W / 2, top);
+      });
+      y += figH + 30;
+      const nameTop = y;
+      ops.push((c) => {
+        c.textAlign = "center";
+        c.fillStyle = SHOT.ink;
+        c.font = "600 42px " + SHOT.serif;
+        c.fillText("第" + hex.number + "卦 · " + hex.name, W / 2, nameTop + 42);
+        c.fillStyle = SHOT.soft;
+        c.font = "400 28px " + SHOT.serif;
+        c.fillText(hex.fullName, W / 2, nameTop + 42 + 42);
+      });
+      y += 42 + 42;
+    };
+
+    // 問題
+    y = pad - 6;
+    heading("所問", "");
+    y += 14;
+    qLines.forEach((line) => {
+      const top = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.fillStyle = question ? SHOT.ink : SHOT.soft;
+        c.font = "600 34px " + SHOT.serif;
+        c.fillText(line, pad, top + 34);
+      });
+      y += 52;
+    });
+    y += 22;
+    rule(y);
+
+    // 本卦
+    y += 30;
+    heading("本卦", "病機現狀與處方契合度");
+    hexBlock(cast.primary, cast.views);
+    y += 34;
+    rule(y);
+
+    // 變爻
+    y += 30;
+    heading("變爻", "服藥過程的關鍵轉折與變數");
+    y += 18;
+    lineItems.forEach((item, idx) => {
+      if (idx > 0) y += 18;
+      const top = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.fillStyle = SHOT.red;
+        c.font = "600 31px " + SHOT.serif;
+        c.fillText(item.label, pad, top + 31);
+      });
+      y += 31;
+      if (item.lines.length) {
+        y += 10;
+        item.lines.forEach((line) => {
+          const lt = y;
+          ops.push((c) => {
+            c.fillStyle = SHOT.red;
+            c.fillRect(pad, lt + 6, 4, 34);
+            c.textAlign = "left";
+            c.fillStyle = SHOT.ink;
+            c.font = "400 34px " + SHOT.serif;
+            c.fillText(line, pad + 26, lt + 33);
+          });
+          y += 48;
+        });
+      }
+    });
+    // 判斷（緊接變爻爻辭）
+    if (judgment) {
+      y += 24;
+      const boxTop = y;
+      const boxH = 18 + 30 + verdictLines.length * 46 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
+      ops.push((c) => {
+        c.fillStyle = "#f3eee3";
+        c.strokeStyle = SHOT.line;
+        c.lineWidth = 1.5;
+        const r = 14;
+        const x = pad;
+        const w = inner;
+        c.beginPath();
+        c.moveTo(x + r, boxTop);
+        c.arcTo(x + w, boxTop, x + w, boxTop + boxH, r);
+        c.arcTo(x + w, boxTop + boxH, x, boxTop + boxH, r);
+        c.arcTo(x, boxTop + boxH, x, boxTop, r);
+        c.arcTo(x, boxTop, x + w, boxTop, r);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      });
+      y += 18;
+      const kt = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.fillStyle = SHOT.moss;
+        c.font = "600 24px " + SHOT.serif;
+        c.fillText("判斷", pad + 22, kt + 24);
+      });
+      y += 30;
+      verdictLines.forEach((line) => {
+        const lt = y;
+        ops.push((c) => {
+          c.textAlign = "left";
+          c.fillStyle = SHOT.ink;
+          c.font = "600 31px " + SHOT.serif;
+          c.fillText(line, pad + 22, lt + 33);
+        });
+        y += 46;
+      });
+      if (trendLines.length) {
+        y += 10;
+        trendLines.forEach((line) => {
+          const lt = y;
+          ops.push((c) => {
+            c.textAlign = "left";
+            c.fillStyle = SHOT.soft;
+            c.font = "400 27px " + SHOT.serif;
+            c.fillText(line, pad + 22, lt + 29);
+          });
+          y += 40;
+        });
+      }
+      y += 16;
+    }
+    y += 30;
+    rule(y);
+
+    // 之卦
+    y += 30;
+    heading("之卦", "最終療效與預後趨勢");
+    hexBlock(cast.result, cast.resultViews);
+    y += pad - 6;
+
+    const H = Math.ceil(y);
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = SHOT.paper;
+    ctx.fillRect(0, 0, W, H);
+    ctx.textBaseline = "alphabetic";
+    ops.forEach((op) => op(ctx));
+
+    return new Promise((resolve, reject) => {
+      if (canvas.toBlob) {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/png");
+      } else {
+        reject(new Error("toBlob unsupported"));
+      }
+    });
+  }
+
+  function shotFileName() {
+    const d = new Date();
+    const two = (n) => String(n).padStart(2, "0");
+    return "起卦-" + d.getFullYear() + two(d.getMonth() + 1) + two(d.getDate()) + "-" + two(d.getHours()) + two(d.getMinutes()) + ".png";
+  }
+
+  let shotUrl = null;
+
+  function showShotFallback(blob) {
+    let overlay = document.getElementById("shot-overlay");
+    if (!overlay) {
+      overlay = el("div", { class: "shot-overlay", id: "shot-overlay", role: "dialog", "aria-modal": "true", "aria-label": "截圖" }, [
+        el("div", { class: "shot-dialog" }, [
+          el("p", { class: "shot-hint", text: "長按圖片即可儲存。" }),
+          el("img", { id: "shot-img", alt: "起卦截圖" }),
+          el("div", { class: "shot-actions" }, [
+            el("a", { class: "shot-download", id: "shot-download", download: "起卦.png", text: "下載圖片" }),
+            el("button", { class: "shot-close", id: "shot-close", type: "button", text: "關閉" }),
+          ]),
+        ]),
+      ]);
+      overlay.addEventListener("click", (event) => {
+        if (event.target === overlay || event.target.id === "shot-close") overlay.hidden = true;
+      });
+      document.body.append(overlay);
+    }
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(blob);
+    overlay.querySelector("#shot-img").src = shotUrl;
+    const link = overlay.querySelector("#shot-download");
+    link.href = shotUrl;
+    link.download = shotFileName();
+    overlay.hidden = false;
+  }
+
+  async function deliverShot(blob, note) {
+    const file = new File([blob], shotFileName(), { type: "image/png" });
+    let canShare = false;
+    try {
+      canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+    } catch (err) {
+      canShare = false;
+    }
+    if (canShare) {
+      try {
+        await navigator.share({ files: [file], title: "起卦" });
+        note.textContent = "";
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          note.textContent = "";
+          return;
+        }
+        /* share failed: fall back to showing the image */
+      }
+    }
+    showShotFallback(blob);
+    note.textContent = "";
+  }
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveHistory(cast) {
+    const item = {
+      t: Date.now(),
+      values: cast.values,
+      coins: cast.coins,
+      primary: cast.primary.number,
+      result: cast.result.number,
+      n: cast.changing.length,
+    };
+    const list = [item].concat(loadHistory()).slice(0, 8);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+    } catch (err) {
+      /* private mode */
+    }
+    paintHistory();
+  }
+
+  function paintHistory() {
+    const panel = document.getElementById("history-panel");
+    // Older records with zero or several changing lines are no longer opened.
+    const list = loadHistory().filter((item) => item && IChing.hasSingleChange(item.values));
+    historyBox.replaceChildren();
+    if (!list.length) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    const ul = el("ul");
+    list.forEach((item) => {
+      const primary = IChing.byNumber.get(item.primary);
+      const result = IChing.byNumber.get(item.result);
+      const when = new Date(item.t).toLocaleString("zh-HK", { hour12: false });
+      const name = primary.name + "之" + result.name;
+      const button = el("button", { type: "button", text: name + " · " + when });
+      button.addEventListener("click", () => {
+        if (!IChing.hasSingleChange(item.values)) return;
+        let coins = item.coins;
+        try {
+          if (coins) IChing.buildCast(item.values, coins);
+        } catch (err) {
+          coins = null;
+        }
+        const cast = IChing.buildCast(item.values, coins);
+        render(cast);
+        castButton.textContent = "再起一卦";
+        results.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      });
+      ul.append(el("li", {}, [button]));
+    });
+    historyBox.append(ul);
+  }
+
+  function progressBoard(values) {
+    const labels = ["初", "二", "三", "四", "五", "上"];
+    const rows = [];
+    for (let i = 5; i >= 0; i -= 1) {
+      if (i >= values.length) {
+        rows.push(el("div", { class: "yao" }, [
+          el("p", { class: "pos", text: labels[i] }),
+          el("span", { class: "bar pending" }),
+          el("p", { class: "mark", text: "" }),
+        ]));
+      } else {
+        const value = values[i];
+        const yang = value === 7 || value === 9;
+        const changing = value === 6 || value === 9;
+        const bar = yang
+          ? el("span", { class: "bar" })
+          : el("span", { class: "bar broken" }, [el("i"), el("i")]);
+        rows.push(el("div", { class: changing ? "yao changing" : "yao" }, [
+          el("p", { class: "pos", text: labels[i] }),
+          bar,
+          el("p", { class: "mark", text: value === 6 ? "○" : value === 9 ? "×" : "" }),
+        ]));
+      }
+    }
+    results.hidden = false;
+    results.replaceChildren(el("section", { class: "panel" }, [
+      el("h2", { text: "起卦中" }),
+      el("p", { class: "lead", text: "自初爻向上。赤色為變爻。" }),
+      el("div", { class: "figure" }, rows),
+    ]));
+  }
+
+  async function cast() {
+    castButton.disabled = true;
+    status.textContent = "自初爻而起…";
+    const finalCast = IChing.singleChangeCast();
+    const values = [];
+    for (let i = 0; i < 6; i += 1) {
+      values.push(finalCast.values[i]);
+      progressBoard(values);
+      status.textContent = "已得" + ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"][i] + "：" + values[i];
+      if (!reduced) await sleep(320);
+    }
+    const castResult = IChing.buildCast(finalCast.values, finalCast.coins);
+    render(castResult);
+    saveHistory(castResult);
+    castButton.disabled = false;
+    castButton.textContent = "再起一卦";
+    results.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
+
+  castButton.addEventListener("click", () => {
+    cast().catch((err) => {
+      status.textContent = "起卦未能完成。";
+      castButton.disabled = false;
+      console.error(err);
+    });
+  });
+
+  paintHistory();
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+
+  const preset = new URLSearchParams(location.search).get("lines");
+  if (preset) {
+    const values = preset.split(",").map((part) => Number(part.trim()));
+    if (IChing.hasSingleChange(values)) {
+      render(IChing.buildCast(values, null));
+      castButton.textContent = "再起一卦";
+    }
+  }
+})();

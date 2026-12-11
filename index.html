@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>處方後起卦 · 易經</title>
+  <meta name="theme-color" content="#f4efe6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="起卦">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <style>
+    body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="masthead">
+      <p class="eyebrow">處方之後 · 金錢起卦</p>
+      <h1>易經參照</h1>
+      <p class="for-whom">請安定心神，誠懇發問，心誠則靈</p>
+    </header>
+
+    <section class="question-block" aria-labelledby="q-label">
+      <p class="question-label" id="q-label">所問</p>
+      <textarea class="question" id="question" rows="2" aria-labelledby="q-label" autocomplete="off" spellcheck="false">這個處方是否適合病人服用？會否對他健康有助？</textarea>
+    </section>
+
+    <div class="actions">
+      <button class="cast" id="cast" type="button">起卦</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+
+    <div class="results" id="results" hidden></div>
+
+    <section class="panel history" id="history-panel" hidden>
+      <h2>最近的卦</h2>
+      <div id="history"></div>
+    </section>
+  </main>
+  <script src="js/iching-data.js?v=4"></script>
+  <script src="js/engine.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>
