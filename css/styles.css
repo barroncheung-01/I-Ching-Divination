@@ -542,3 +542,12 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   font-size: 0.98rem;
   line-height: 1.6;
 }
+
+/* 頁首標誌：水火既濟（上坎下離） */
+.jiji-logo {
+  display: block;
+  width: 2.6rem;
+  height: auto;
+  margin: 0 0 0.7rem;
+  color: var(--ink);
+}
