@@ -1,16 +1,18 @@
 /* Caches this folder only. Paths are relative to the service worker, so a
    subdirectory host still works. Bump CACHE when the precache list changes;
-   online loads also refresh cached files, and activation drops older caches. */
-const CACHE = "iching-prescription-v4";
+   online loads also refresh cached files, and activation drops older caches
+   that belong to this app. Requests under ./general/ are left to that app. */
+const CACHE = "iching-prescription-v7";
+const CACHE_PREFIX = "iching-prescription-";
 
 const RELATIVE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/styles.css?v=4",
-  "./js/app.js?v=4",
-  "./js/engine.js?v=4",
-  "./js/iching-data.js?v=4",
+  "./css/styles.css?v=6",
+  "./js/app.js?v=6",
+  "./js/engine.js?v=6",
+  "./js/iching-data.js?v=6",
   "./fonts/noto-serif-tc-400.woff2",
   "./fonts/noto-serif-tc-600.woff2",
   "./icons/icon-192.png",
@@ -23,6 +25,13 @@ function abs(path) {
 }
 
 const SCOPE = new URL("./", self.location);
+const GENERAL_APP = new URL("./general/", self.location);
+
+function isGeneralApp(url) {
+  const dir = GENERAL_APP.pathname;
+  const bare = dir.endsWith("/") ? dir.slice(0, -1) : dir;
+  return url.pathname === bare || url.pathname.startsWith(bare + "/");
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(RELATIVE.map(abs))));
@@ -32,7 +41,11 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
+      Promise.all(
+        keys
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE)
+          .map((key) => caches.delete(key))
+      )
     ).then(() => self.clients.claim())
   );
 });
@@ -52,6 +65,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
+  if (isGeneralApp(url)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
