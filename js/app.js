@@ -114,6 +114,10 @@
       el("article", { class: "line-block" }, [
         el("h3", { class: "answer-label", text: line.label }),
         el("p", { class: "quote answer-quote", text: line.classical }),
+        el("div", { class: "vernacular-block" }, [
+          el("p", { class: "vernacular-k", text: "白話" }),
+          el("p", { class: "vernacular", text: line.vernacular || "" }),
+        ]),
       ]),
     ]);
     if (j) {
@@ -201,21 +205,37 @@
 
   function wrapText(ctx, text, maxWidth) {
     const lines = [];
+    // 標點不可出現在行首：句號、逗號等跟著前一個字一起留在上一行。
+    const noLineStart = "。，、；：？！）」』】》〉”’…·,.;:?!)]}";
+    const noLineEnd = "（「『【《〈“‘([{";
     String(text).split("\n").forEach((para) => {
       if (para === "") {
         lines.push("");
         return;
       }
+      const chars = Array.from(para);
       let line = "";
-      Array.from(para).forEach((ch) => {
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
         const trial = line + ch;
         if (line && ctx.measureText(trial).width > maxWidth) {
+          if (noLineStart.includes(ch)) {
+            // 標點跟隨前字，允許略微超出行寬
+            line = trial;
+            continue;
+          }
+          // 開引號、開括號不可留在行尾
+          let carry = "";
+          while (line.length > 1 && noLineEnd.includes(line[line.length - 1])) {
+            carry = line[line.length - 1] + carry;
+            line = line.slice(0, -1);
+          }
           lines.push(line);
-          line = ch;
+          line = carry + ch;
         } else {
           line = trial;
         }
-      });
+      }
       lines.push(line);
     });
     return lines;
@@ -283,10 +303,15 @@
     ctx.font = "600 34px " + SHOT.serif;
     const qLines = question ? wrapText(ctx, "「" + question + "」", inner) : ["（未填所問）"];
 
-    const lineItems = cast.changing.slice(0, 1).map((item) => ({ label: item.label, text: item.classical }));
+    const lineItems = cast.changing.slice(0, 1).map((item) => ({
+      label: item.label,
+      text: item.classical,
+      vernacular: item.vernacular || "",
+    }));
     ctx.font = "400 34px " + SHOT.serif;
     lineItems.forEach((item) => {
       item.lines = item.text ? wrapText(ctx, item.text, inner - 26) : [];
+      item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
     });
     const judgment = cast.judgment;
     ctx.font = "600 31px " + SHOT.serif;
@@ -395,6 +420,29 @@
           y += 48;
         });
       }
+    });
+    // 白話（緊接變爻爻辭）
+    lineItems.forEach((item) => {
+      if (!item.vernLines || !item.vernLines.length) return;
+      y += 14;
+      const kt = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.fillStyle = SHOT.moss;
+        c.font = "600 24px " + SHOT.serif;
+        c.fillText("白話", pad, kt + 24);
+      });
+      y += 28;
+      item.vernLines.forEach((line) => {
+        const lt = y;
+        ops.push((c) => {
+          c.textAlign = "left";
+          c.fillStyle = SHOT.soft;
+          c.font = "400 28px " + SHOT.serif;
+          c.fillText(line, pad, lt + 28);
+        });
+        y += 40;
+      });
     });
     // 判斷（緊接變爻爻辭）
     if (judgment) {

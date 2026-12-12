@@ -502,6 +502,21 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   line-height: 1.65;
   margin-top: 0.45rem;
 }
+.vernacular-block {
+  margin-top: 0.55rem;
+}
+.vernacular-k {
+  margin: 0;
+  color: var(--moss);
+  font-size: 0.82rem;
+  letter-spacing: 0.18em;
+}
+.vernacular {
+  margin: 0.15rem 0 0;
+  color: var(--ink-soft);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
 .verdict {
   margin-top: 0.9rem;
   padding: 0.75rem 0.9rem 0.85rem;

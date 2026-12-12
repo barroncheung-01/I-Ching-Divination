@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>易經問事 · 金錢起卦</title>
+  <meta name="theme-color" content="#e6ddd3">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="起卦">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="css/styles.css?v=7">
+  <style>
+    body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="masthead">
+      <svg class="tai-logo" viewBox="0 0 60 50" role="img" aria-label="地天泰卦">
+        <g fill="currentColor">
+          <rect x="0" y="0" width="25" height="5" rx="1"/><rect x="35" y="0" width="25" height="5" rx="1"/>
+          <rect x="0" y="9" width="25" height="5" rx="1"/><rect x="35" y="9" width="25" height="5" rx="1"/>
+          <rect x="0" y="18" width="25" height="5" rx="1"/><rect x="35" y="18" width="25" height="5" rx="1"/>
+          <rect x="0" y="27" width="60" height="5" rx="1"/>
+          <rect x="0" y="36" width="60" height="5" rx="1"/>
+          <rect x="0" y="45" width="60" height="5" rx="1"/>
+        </g>
+      </svg>
+      <p class="eyebrow">易經問事 · 金錢起卦</p>
+      <h1>易經問事</h1>
+      <p class="for-whom">請安定心神，誠懇發問，心誠則靈</p>
+    </header>
+
+    <section class="question-block" aria-labelledby="q-label">
+      <p class="question-label" id="q-label">所問</p>
+      <textarea class="question" id="question" rows="2" aria-labelledby="q-label" autocomplete="off" spellcheck="false" placeholder="請在此寫下您想問的事">請寫下您想問的事</textarea>
+    </section>
+
+    <div class="actions">
+      <button class="cast" id="cast" type="button">起卦</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+
+    <div class="results" id="results" hidden></div>
+
+    <section class="panel history" id="history-panel" hidden>
+      <h2>最近的卦</h2>
+      <div id="history"></div>
+    </section>
+  </main>
+  <script src="js/iching-data.js?v=7"></script>
+  <script src="js/engine.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
+</body>
+</html>
