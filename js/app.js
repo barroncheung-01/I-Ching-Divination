@@ -534,6 +534,27 @@
   }
 
   let shotUrl = null;
+  let shotBlob = null;
+
+  // Write image/png alone. A second text/html image is what makes WhatsApp paste the picture twice.
+  function copyShotPng(blob) {
+    try {
+      if (
+        !window.isSecureContext ||
+        !blob ||
+        !navigator.clipboard ||
+        typeof navigator.clipboard.write !== "function" ||
+        typeof ClipboardItem !== "function"
+      ) {
+        return Promise.reject(new Error("unsupported"));
+      }
+      const png = blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+      const item = new ClipboardItem({ "image/png": png });
+      return navigator.clipboard.write([item]);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
 
   function showShotFallback(blob) {
     let overlay = document.getElementById("shot-overlay");
@@ -543,22 +564,34 @@
           el("p", { class: "shot-hint", text: "長按圖片即可儲存。" }),
           el("img", { id: "shot-img", alt: "起卦截圖" }),
           el("div", { class: "shot-actions" }, [
+            el("button", { class: "shot-copy", id: "shot-copy", type: "button", text: "拷貝圖片" }),
             el("a", { class: "shot-download", id: "shot-download", download: "起卦.png", text: "下載圖片" }),
             el("button", { class: "shot-close", id: "shot-close", type: "button", text: "關閉" }),
           ]),
+          el("p", { class: "shot-status", id: "shot-copy-status", role: "status" }),
         ]),
       ]);
       overlay.addEventListener("click", (event) => {
         if (event.target === overlay || event.target.id === "shot-close") overlay.hidden = true;
       });
+      overlay.querySelector("#shot-copy").addEventListener("click", () => {
+        const statusEl = overlay.querySelector("#shot-copy-status");
+        copyShotPng(shotBlob).then(() => {
+          statusEl.textContent = "已拷貝圖片";
+        }).catch(() => {
+          statusEl.textContent = "未能拷貝圖片，請下載或長按儲存。";
+        });
+      });
       document.body.append(overlay);
     }
     if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotBlob = blob;
     shotUrl = URL.createObjectURL(blob);
     overlay.querySelector("#shot-img").src = shotUrl;
     const link = overlay.querySelector("#shot-download");
     link.href = shotUrl;
     link.download = shotFileName();
+    overlay.querySelector("#shot-copy-status").textContent = "";
     overlay.hidden = false;
   }
 
