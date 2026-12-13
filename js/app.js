@@ -167,19 +167,26 @@
 
   function prepareShot(cast) {
     const question = currentQuestion();
-    if (shotReady && shotReady.cast === cast && shotReady.question === question && shotReady.blob) {
-      return Promise.resolve(shotReady.blob);
+    if (shotReady && shotReady.cast === cast && shotReady.question === question) {
+      if (shotReady.blob) return Promise.resolve(shotReady.blob);
+      if (shotReady.pending) return shotReady.pending;
     }
-    const entry = { cast, question, blob: null };
+    const entry = { cast, question, blob: null, pending: null };
     shotReady = entry;
-    return makeShot(cast).then((blob) => {
+    entry.pending = makeShot(cast).then((blob) => {
       entry.blob = blob;
+      entry.pending = null;
       return blob;
+    }, (err) => {
+      if (shotReady === entry) shotReady = null;
+      throw err;
     });
+    return entry.pending;
   }
 
   function shotBar(cast) {
     const button = el("button", { class: "shot-btn", type: "button", text: "一鍵截圖" });
+    const copyButton = el("button", { class: "shot-btn shot-copy-direct", type: "button", text: "拷貝圖片" });
     const note = el("p", { class: "shot-status", role: "status" });
     prepareShot(cast).catch((err) => console.error(err));
     button.addEventListener("click", () => {
@@ -200,7 +207,38 @@
           button.disabled = false;
         });
     });
-    return el("div", { class: "shot-bar" }, [button, note]);
+    copyButton.addEventListener("click", () => {
+      copyDirectShot(cast, note);
+    });
+    return el("div", { class: "shot-bar" }, [
+      el("div", { class: "shot-row" }, [button, copyButton]),
+      note,
+    ]);
+  }
+
+  function copyDirectShot(cast, note) {
+    if (!clipboardImageSupported()) {
+      note.textContent = copyStatusMessage({ code: "unsupported" });
+      return;
+    }
+    const question = currentQuestion();
+    const ready = shotReady && shotReady.cast === cast && shotReady.question === question && shotReady.blob;
+    const source = ready ? shotReady.blob : prepareShot(cast);
+    if (!ready) note.textContent = "正在產生圖片…";
+    let pending;
+    try {
+      pending = writeShotPng(source);
+    } catch (err) {
+      console.error(err);
+      note.textContent = copyStatusMessage(err);
+      return;
+    }
+    pending.then(() => {
+      note.textContent = "已拷貝圖片";
+    }).catch((err) => {
+      console.error(err);
+      note.textContent = copyStatusMessage(err);
+    });
   }
 
   function wrapText(ctx, text, maxWidth) {
@@ -551,13 +589,20 @@
   }
 
   // Only image/png. An extra text/html <img> is what makes WhatsApp paste two pictures.
-  function writeShotPng(blob) {
-    const png = blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+  function writeShotPng(blobOrPromise) {
+    const isPromise = blobOrPromise && typeof blobOrPromise.then === "function";
+    const pngPromise = (isPromise ? blobOrPromise : Promise.resolve(blobOrPromise)).then((blob) => (
+      blob && blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" })
+    ));
     try {
       return navigator.clipboard.write([
-        new ClipboardItem({ "image/png": Promise.resolve(png) }),
+        new ClipboardItem({ "image/png": pngPromise }),
       ]);
     } catch (err) {
+      if (isPromise) throw err;
+      const png = blobOrPromise && blobOrPromise.type === "image/png"
+        ? blobOrPromise
+        : new Blob([blobOrPromise], { type: "image/png" });
       return navigator.clipboard.write([
         new ClipboardItem({ "image/png": png }),
       ]);
