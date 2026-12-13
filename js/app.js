@@ -534,6 +534,66 @@
   }
 
   let shotUrl = null;
+  let shotBlob = null;
+
+  function clipboardImageSupported() {
+    return !!(navigator.clipboard
+      && typeof navigator.clipboard.write === "function"
+      && typeof ClipboardItem !== "undefined");
+  }
+
+  function copyStatusMessage(err) {
+    const name = err && err.name;
+    if (!clipboardImageSupported() || (err && err.code === "unsupported") || name === "DataError" || name === "NotSupportedError") {
+      return "此瀏覽器未能拷貝圖片，請下載或長按儲存。";
+    }
+    return "未能拷貝圖片，請下載或長按儲存。";
+  }
+
+  // Only image/png. An extra text/html <img> is what makes WhatsApp paste two pictures.
+  function writeShotPng(blob) {
+    const png = blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+    try {
+      return navigator.clipboard.write([
+        new ClipboardItem({ "image/png": Promise.resolve(png) }),
+      ]);
+    } catch (err) {
+      return navigator.clipboard.write([
+        new ClipboardItem({ "image/png": png }),
+      ]);
+    }
+  }
+
+  function showCopyStatus(overlay, text) {
+    const statusEl = overlay.querySelector("#shot-copy-status");
+    statusEl.textContent = text;
+    statusEl.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }
+
+  function copyShotToClipboard(overlay) {
+    if (!shotBlob) {
+      showCopyStatus(overlay, "未能拷貝圖片，請下載或長按儲存。");
+      return;
+    }
+    if (!clipboardImageSupported()) {
+      showCopyStatus(overlay, copyStatusMessage({ code: "unsupported" }));
+      return;
+    }
+    let pending;
+    try {
+      pending = writeShotPng(shotBlob);
+    } catch (err) {
+      console.error(err);
+      showCopyStatus(overlay, copyStatusMessage(err));
+      return;
+    }
+    pending.then(() => {
+      showCopyStatus(overlay, "已拷貝圖片");
+    }).catch((err) => {
+      console.error(err);
+      showCopyStatus(overlay, copyStatusMessage(err));
+    });
+  }
 
   function showShotFallback(blob) {
     let overlay = document.getElementById("shot-overlay");
@@ -542,6 +602,8 @@
         el("div", { class: "shot-dialog" }, [
           el("p", { class: "shot-hint", text: "長按圖片即可儲存。" }),
           el("img", { id: "shot-img", alt: "起卦截圖" }),
+          el("button", { class: "shot-copy", id: "shot-copy", type: "button", text: "拷貝圖片" }),
+          el("p", { class: "shot-copy-status", id: "shot-copy-status", role: "status" }),
           el("div", { class: "shot-actions" }, [
             el("a", { class: "shot-download", id: "shot-download", download: "起卦.png", text: "下載圖片" }),
             el("button", { class: "shot-close", id: "shot-close", type: "button", text: "關閉" }),
@@ -551,14 +613,19 @@
       overlay.addEventListener("click", (event) => {
         if (event.target === overlay || event.target.id === "shot-close") overlay.hidden = true;
       });
+      overlay.querySelector("#shot-copy").addEventListener("click", () => {
+        copyShotToClipboard(overlay);
+      });
       document.body.append(overlay);
     }
     if (shotUrl) URL.revokeObjectURL(shotUrl);
-    shotUrl = URL.createObjectURL(blob);
+    shotBlob = blob && blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+    shotUrl = URL.createObjectURL(shotBlob);
     overlay.querySelector("#shot-img").src = shotUrl;
     const link = overlay.querySelector("#shot-download");
     link.href = shotUrl;
     link.download = shotFileName();
+    overlay.querySelector("#shot-copy-status").textContent = "";
     overlay.hidden = false;
   }
 

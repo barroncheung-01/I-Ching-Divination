@@ -471,6 +471,30 @@ table.coins {
   border: 1px solid var(--line);
   -webkit-touch-callout: default;
 }
+.shot-copy {
+  appearance: none;
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: var(--btn);
+  color: var(--btn-text);
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shot-copy:focus-visible { outline: 3px solid var(--cinnabar); outline-offset: 3px; }
+.shot-copy-status {
+  margin: 0.7rem 0 0;
+  color: var(--moss);
+  font-size: 0.95rem;
+  text-align: center;
+}
+.shot-copy-status:empty { display: none; }
 .shot-actions {
   display: flex;
   gap: 0.75rem;
