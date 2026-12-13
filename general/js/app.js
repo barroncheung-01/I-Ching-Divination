@@ -592,14 +592,19 @@
     }
   }
 
-  function copyShotToClipboard(overlay) {
+  function showCopyStatus(overlay, text) {
     const statusEl = overlay.querySelector("#shot-copy-status");
+    statusEl.textContent = text;
+    statusEl.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  }
+
+  function copyShotToClipboard(overlay) {
     if (!shotBlob) {
-      statusEl.textContent = "未能拷貝圖片，請下載或長按儲存。";
+      showCopyStatus(overlay, "未能拷貝圖片，請下載或長按儲存。");
       return;
     }
     if (!clipboardImageSupported()) {
-      statusEl.textContent = copyStatusMessage({ code: "unsupported" });
+      showCopyStatus(overlay, copyStatusMessage({ code: "unsupported" }));
       return;
     }
     let pending;
@@ -607,14 +612,14 @@
       pending = writeShotPng(shotBlob);
     } catch (err) {
       console.error(err);
-      statusEl.textContent = copyStatusMessage(err);
+      showCopyStatus(overlay, copyStatusMessage(err));
       return;
     }
     pending.then(() => {
-      statusEl.textContent = "已拷貝圖片";
+      showCopyStatus(overlay, "已拷貝圖片");
     }).catch((err) => {
       console.error(err);
-      statusEl.textContent = copyStatusMessage(err);
+      showCopyStatus(overlay, copyStatusMessage(err));
     });
   }
 
@@ -626,11 +631,11 @@
           el("p", { class: "shot-hint", text: "長按圖片即可儲存。" }),
           el("img", { id: "shot-img", alt: "起卦截圖" }),
           el("button", { class: "shot-copy", id: "shot-copy", type: "button", text: "拷貝圖片" }),
+          el("p", { class: "shot-copy-status", id: "shot-copy-status", role: "status" }),
           el("div", { class: "shot-actions" }, [
             el("a", { class: "shot-download", id: "shot-download", download: "起卦.png", text: "下載圖片" }),
             el("button", { class: "shot-close", id: "shot-close", type: "button", text: "關閉" }),
           ]),
-          el("p", { class: "shot-copy-status", id: "shot-copy-status", role: "status" }),
         ]),
       ]);
       overlay.addEventListener("click", (event) => {
