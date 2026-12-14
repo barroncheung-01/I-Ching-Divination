@@ -187,6 +187,7 @@
   function shotBar(cast) {
     const button = el("button", { class: "shot-btn", type: "button", text: "一鍵截圖" });
     const copyButton = el("button", { class: "shot-btn shot-copy-direct", type: "button", text: "拷貝圖片" });
+    const questionButton = el("button", { class: "shot-btn shot-copy-question", type: "button", text: "拷貝提問" });
     const note = el("p", { class: "shot-status", role: "status" });
     prepareShot(cast).catch((err) => console.error(err));
     button.addEventListener("click", () => {
@@ -210,10 +211,59 @@
     copyButton.addEventListener("click", () => {
       copyDirectShot(cast, note);
     });
+    questionButton.addEventListener("click", () => {
+      copyQuestionText(note);
+    });
     return el("div", { class: "shot-bar" }, [
-      el("div", { class: "shot-row" }, [button, copyButton]),
+      el("div", { class: "shot-row" }, [button, copyButton, questionButton]),
       note,
     ]);
+  }
+
+  function plainTextSupported() {
+    return !!(navigator.clipboard
+      && typeof navigator.clipboard.write === "function"
+      && typeof ClipboardItem !== "undefined");
+  }
+
+  // Only text/plain. text/html or an image would paste the wrong thing into a caption.
+  function writePlainText(text) {
+    const blob = new Blob([text], { type: "text/plain" });
+    try {
+      return navigator.clipboard.write([
+        new ClipboardItem({ "text/plain": Promise.resolve(blob) }),
+      ]);
+    } catch (err) {
+      return navigator.clipboard.write([
+        new ClipboardItem({ "text/plain": blob }),
+      ]);
+    }
+  }
+
+  function copyQuestionText(note) {
+    const text = currentQuestion();
+    if (!text) {
+      note.textContent = "尚未填寫提問。";
+      return;
+    }
+    if (!plainTextSupported()) {
+      note.textContent = "此瀏覽器未能拷貝提問。";
+      return;
+    }
+    let pending;
+    try {
+      pending = writePlainText(text);
+    } catch (err) {
+      console.error(err);
+      note.textContent = "此瀏覽器未能拷貝提問。";
+      return;
+    }
+    pending.then(() => {
+      note.textContent = "已拷貝提問";
+    }).catch((err) => {
+      console.error(err);
+      note.textContent = "未能拷貝提問。";
+    });
   }
 
   function copyDirectShot(cast, note) {
