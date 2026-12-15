@@ -134,6 +134,7 @@ h1 {
 .cast {
   appearance: none;
   width: min(100%, 28rem);
+  margin-inline: auto;
   min-height: 4.25rem;
   padding: 0.85rem 1.25rem;
   border: 0;
@@ -543,10 +544,12 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   border-top: 0;
 }
 .line-role {
-  margin: 0;
-  color: var(--moss);
-  font-size: 0.82rem;
-  letter-spacing: 0.16em;
+  margin: 0 0 0.2rem;
+  color: var(--ink);
+  font-size: 1.22rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
 }
 .line-primary .answer-label { margin-top: 0.2rem; }
 .line-result {
@@ -559,13 +562,6 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   color: var(--ink);
   font-size: 1.05rem;
   font-weight: 600;
-}
-.quote.result-quote {
-  font-size: 1.12rem;
-  font-weight: 400;
-  line-height: 1.65;
-  margin-top: 0.35rem;
-  border-left-color: var(--ink-soft);
 }
 .line-result .vernacular { font-size: 0.98rem; }
 .vernacular-block {

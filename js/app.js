@@ -103,7 +103,7 @@
     return el("article", { class: primary ? "line-block line-primary" : "line-block line-result" }, [
       el("p", { class: "line-role", text: role }),
       el("h3", { class: primary ? "answer-label" : "result-label", text: line.label }),
-      el("p", { class: primary ? "quote answer-quote" : "quote result-quote", text: line.classical }),
+      el("p", { class: "quote answer-quote", text: line.classical }),
       el("div", { class: "vernacular-block" }, [
         el("p", { class: "vernacular-k", text: "白話" }),
         el("p", { class: "vernacular", text: line.vernacular || "" }),
@@ -427,9 +427,6 @@
     lineItems.forEach((item) => {
       item.lines = item.text ? wrapText(ctx, item.text, inner - 26) : [];
       item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
-    });
-    ctx.font = "400 32px " + SHOT.serif;
-    lineItems.forEach((item) => {
       item.resultLines = item.resultText ? wrapText(ctx, item.resultText, inner - 26) : [];
     });
     ctx.font = "400 28px " + SHOT.serif;
@@ -524,6 +521,32 @@
       });
       y += 32;
     };
+    const roleHeading = (text) => {
+      const top = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.fillStyle = SHOT.ink;
+        c.font = "600 34px " + SHOT.serif;
+        c.fillText(text, pad, top + 34);
+      });
+      y += 46;
+    };
+    const classicalLines = (lines) => {
+      if (!lines.length) return;
+      y += 10;
+      lines.forEach((line) => {
+        const lt = y;
+        ops.push((c) => {
+          c.fillStyle = SHOT.red;
+          c.fillRect(pad, lt + 6, 4, 34);
+          c.textAlign = "left";
+          c.fillStyle = SHOT.ink;
+          c.font = "400 34px " + SHOT.serif;
+          c.fillText(line, pad + 26, lt + 33);
+        });
+        y += 48;
+      });
+    };
     const vernacularBlock = (lines) => {
       if (!lines || !lines.length) return;
       y += 14;
@@ -546,7 +569,7 @@
     y += 16;
     lineItems.forEach((item, idx) => {
       if (idx > 0) y += 18;
-      kicker("本卦變爻");
+      roleHeading("本卦變爻");
       const top = y;
       ops.push((c) => {
         c.textAlign = "left";
@@ -555,25 +578,11 @@
         c.fillText(item.label, pad, top + 31);
       });
       y += 31;
-      if (item.lines.length) {
-        y += 10;
-        item.lines.forEach((line) => {
-          const lt = y;
-          ops.push((c) => {
-            c.fillStyle = SHOT.red;
-            c.fillRect(pad, lt + 6, 4, 34);
-            c.textAlign = "left";
-            c.fillStyle = SHOT.ink;
-            c.font = "400 34px " + SHOT.serif;
-            c.fillText(line, pad + 26, lt + 33);
-          });
-          y += 48;
-        });
-      }
+      classicalLines(item.lines);
       vernacularBlock(item.vernLines);
       if (!item.resultLabel && !item.resultText) return;
-      y += 22;
-      kicker("之卦變爻");
+      y += 26;
+      roleHeading("之卦變爻");
       const rtop = y;
       ops.push((c) => {
         c.textAlign = "left";
@@ -582,21 +591,7 @@
         c.fillText(item.resultLabel, pad, rtop + 30);
       });
       y += 30;
-      if (item.resultLines.length) {
-        y += 10;
-        item.resultLines.forEach((line) => {
-          const lt = y;
-          ops.push((c) => {
-            c.fillStyle = SHOT.soft;
-            c.fillRect(pad, lt + 6, 3, 30);
-            c.textAlign = "left";
-            c.fillStyle = SHOT.ink;
-            c.font = "400 32px " + SHOT.serif;
-            c.fillText(line, pad + 26, lt + 32);
-          });
-          y += 46;
-        });
-      }
+      classicalLines(item.resultLines);
       vernacularBlock(item.resultVernLines);
     });
     // 判斷只依本卦變爻，放在兩段爻辭之後，不為之卦另作判斷。
