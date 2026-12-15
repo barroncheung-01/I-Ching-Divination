@@ -95,6 +95,30 @@
     return el("div", { class: "figure", role: "img", "aria-label": title }, rows);
   }
 
+  /* 之卦變爻：變爻翻轉後，同一爻位在之卦裡的爻辭。 */
+  function changedLine(cast, line) {
+    if (!line || line.index == null || !cast.result || !Array.isArray(cast.result.lines)) return null;
+    const src = cast.result.lines[line.index];
+    if (!src) return null;
+    return {
+      label: src.label,
+      classical: src.text,
+      vernacular: src.vernacular || "",
+    };
+  }
+
+  function lineArticle(role, line, primary) {
+    return el("article", { class: primary ? "line-block line-primary" : "line-block line-result" }, [
+      el("p", { class: "line-role", text: role }),
+      el("h3", { class: primary ? "answer-label" : "result-label", text: line.label }),
+      el("p", { class: primary ? "quote answer-quote" : "quote result-quote", text: line.classical }),
+      el("div", { class: "vernacular-block" }, [
+        el("p", { class: "vernacular-k", text: "白話" }),
+        el("p", { class: "vernacular", text: line.vernacular || "" }),
+      ]),
+    ]);
+  }
+
   function hexCard(hex, views, role, note) {
     const aria = role + "，" + note + "，" + hex.fullName;
     const children = [
@@ -116,16 +140,13 @@
 
     const line = cast.changing[0];
     const j = cast.judgment;
+    const changed = changedLine(cast, line);
 
     const changingSection = el("section", { class: "panel answer", id: "lines" }, [
       el("h2", {}, ["變爻", el("span", { class: "role-note", text: "關鍵轉折與最直接的答案 · 最重要的答案" })]),
-      el("article", { class: "line-block" }, [
-        el("h3", { class: "answer-label", text: line.label }),
-        el("p", { class: "quote answer-quote", text: line.classical }),
-        el("div", { class: "vernacular-block" }, [
-          el("p", { class: "vernacular-k", text: "白話" }),
-          el("p", { class: "vernacular", text: line.vernacular || "" }),
-        ]),
+      el("div", { class: "line-pair" }, [
+        lineArticle("本卦變爻", line, true),
+        changed ? lineArticle("之卦變爻", changed, false) : null,
       ]),
     ]);
     if (j) {
@@ -399,15 +420,29 @@
     ctx.font = "600 34px " + SHOT.serif;
     const qLines = question ? wrapText(ctx, "「" + question + "」", inner) : ["（未填所問）"];
 
-    const lineItems = cast.changing.slice(0, 1).map((item) => ({
-      label: item.label,
-      text: item.classical,
-      vernacular: item.vernacular || "",
-    }));
+    const lineItems = cast.changing.slice(0, 1).map((item) => {
+      const changed = changedLine(cast, item);
+      return {
+        label: item.label,
+        text: item.classical,
+        vernacular: item.vernacular || "",
+        resultLabel: changed ? changed.label : "",
+        resultText: changed ? changed.classical : "",
+        resultVernacular: changed ? changed.vernacular : "",
+      };
+    });
     ctx.font = "400 34px " + SHOT.serif;
     lineItems.forEach((item) => {
       item.lines = item.text ? wrapText(ctx, item.text, inner - 26) : [];
       item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
+    });
+    ctx.font = "400 32px " + SHOT.serif;
+    lineItems.forEach((item) => {
+      item.resultLines = item.resultText ? wrapText(ctx, item.resultText, inner - 26) : [];
+    });
+    ctx.font = "400 28px " + SHOT.serif;
+    lineItems.forEach((item) => {
+      item.resultVernLines = item.resultVernacular ? wrapText(ctx, item.resultVernacular, inner - 26) : [];
     });
     const primaryReadingText = "現狀：" + cast.primaryReading.primary.text;
     const resultReadingText = "趨勢：" + cast.resultReading.result.text;
@@ -506,12 +541,39 @@
     y += 34;
     rule(y);
 
-    // 變爻
+    const kicker = (text) => {
+      const top = y;
+      ops.push((c) => {
+        c.textAlign = "left";
+        c.fillStyle = SHOT.moss;
+        c.font = "600 24px " + SHOT.serif;
+        c.fillText(text, pad, top + 24);
+      });
+      y += 32;
+    };
+    const vernacularBlock = (lines) => {
+      if (!lines || !lines.length) return;
+      y += 14;
+      kicker("白話");
+      lines.forEach((line) => {
+        const lt = y;
+        ops.push((c) => {
+          c.textAlign = "left";
+          c.fillStyle = SHOT.soft;
+          c.font = "400 28px " + SHOT.serif;
+          c.fillText(line, pad, lt + 28);
+        });
+        y += 40;
+      });
+    };
+
+    // 變爻：本卦爻辭為主，之卦同一爻位並列其下。
     y += 30;
     heading("變爻", "關鍵轉折與最直接的答案");
-    y += 18;
+    y += 16;
     lineItems.forEach((item, idx) => {
       if (idx > 0) y += 18;
+      kicker("本卦變爻");
       const top = y;
       ops.push((c) => {
         c.textAlign = "left";
@@ -535,31 +597,36 @@
           y += 48;
         });
       }
-    });
-    // 白話（緊接變爻爻辭）
-    lineItems.forEach((item) => {
-      if (!item.vernLines || !item.vernLines.length) return;
-      y += 14;
-      const kt = y;
+      vernacularBlock(item.vernLines);
+      if (!item.resultLabel && !item.resultText) return;
+      y += 22;
+      kicker("之卦變爻");
+      const rtop = y;
       ops.push((c) => {
         c.textAlign = "left";
-        c.fillStyle = SHOT.moss;
-        c.font = "600 24px " + SHOT.serif;
-        c.fillText("白話", pad, kt + 24);
+        c.fillStyle = SHOT.ink;
+        c.font = "600 30px " + SHOT.serif;
+        c.fillText(item.resultLabel, pad, rtop + 30);
       });
-      y += 28;
-      item.vernLines.forEach((line) => {
-        const lt = y;
-        ops.push((c) => {
-          c.textAlign = "left";
-          c.fillStyle = SHOT.soft;
-          c.font = "400 28px " + SHOT.serif;
-          c.fillText(line, pad, lt + 28);
+      y += 30;
+      if (item.resultLines.length) {
+        y += 10;
+        item.resultLines.forEach((line) => {
+          const lt = y;
+          ops.push((c) => {
+            c.fillStyle = SHOT.soft;
+            c.fillRect(pad, lt + 6, 3, 30);
+            c.textAlign = "left";
+            c.fillStyle = SHOT.ink;
+            c.font = "400 32px " + SHOT.serif;
+            c.fillText(line, pad + 26, lt + 32);
+          });
+          y += 46;
         });
-        y += 40;
-      });
+      }
+      vernacularBlock(item.resultVernLines);
     });
-    // 判斷（緊接變爻爻辭）
+    // 判斷只依本卦變爻，放在兩段爻辭之後，不為之卦另作判斷。
     if (judgment) {
       y += 24;
       const boxTop = y;

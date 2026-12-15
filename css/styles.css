@@ -536,6 +536,36 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   line-height: 1.65;
   margin-top: 0.45rem;
 }
+.line-pair .line-block {
+  padding: 0;
+  border-top: 0;
+}
+.line-role {
+  margin: 0;
+  color: var(--moss);
+  font-size: 0.82rem;
+  letter-spacing: 0.16em;
+}
+.line-primary .answer-label { margin-top: 0.2rem; }
+.line-result {
+  margin-top: 0.95rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.line-block .result-label {
+  margin: 0.2rem 0 0;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.quote.result-quote {
+  font-size: 1.12rem;
+  font-weight: 400;
+  line-height: 1.65;
+  margin-top: 0.35rem;
+  border-left-color: var(--ink-soft);
+}
+.line-result .vernacular { font-size: 0.98rem; }
 .vernacular-block {
   margin-top: 0.55rem;
 }
