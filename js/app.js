@@ -99,10 +99,15 @@
     };
   }
 
-  function lineArticle(role, line, primary) {
+  function lineArticle(hexName, line, primary) {
+    const role = primary ? "本卦" : "之卦";
     return el("article", { class: primary ? "line-block line-primary" : "line-block line-result" }, [
-      el("p", { class: "line-role", text: role }),
-      el("h3", { class: primary ? "answer-label" : "result-label", text: line.label }),
+      el("h3", { class: "line-heading", "aria-label": role + " " + hexName + " 變爻 " + line.label }, [
+        el("span", { class: "line-k", text: role }),
+        el("span", { class: "line-mark", text: hexName }),
+        el("span", { class: "line-k", text: "變爻" }),
+        el("span", { class: "line-mark", text: line.label }),
+      ]),
       el("p", { class: "quote answer-quote", text: line.classical }),
       el("div", { class: "vernacular-block" }, [
         el("p", { class: "vernacular-k", text: "白話" }),
@@ -137,8 +142,8 @@
     const changingSection = el("section", { class: "panel answer", id: "lines" }, [
       el("h2", {}, ["變爻", el("span", { class: "role-note", text: "服藥過程的關鍵轉折與變數 · 最重要的答案" })]),
       el("div", { class: "line-pair" }, [
-        lineArticle("本卦變爻", line, true),
-        changed ? lineArticle("之卦變爻", changed, false) : null,
+        lineArticle(cast.primary.fullName, line, true),
+        changed ? lineArticle(cast.result.fullName, changed, false) : null,
       ]),
     ]);
     if (j) {
@@ -521,15 +526,28 @@
       });
       y += 32;
     };
-    const roleHeading = (text) => {
+    const roleLine = (primary, hexName, lineLabel) => {
       const top = y;
+      const parts = [
+        { text: primary ? "本卦" : "之卦", mark: false },
+        { text: hexName, mark: true },
+        { text: "變爻", mark: false },
+        { text: lineLabel, mark: true },
+      ];
+      const gap = 16;
       ops.push((c) => {
         c.textAlign = "left";
-        c.fillStyle = SHOT.ink;
-        c.font = "600 34px " + SHOT.serif;
-        c.fillText(text, pad, top + 34);
+        c.textBaseline = "alphabetic";
+        let x = pad;
+        parts.forEach((part, i) => {
+          if (i) x += gap;
+          c.fillStyle = part.mark ? (primary ? SHOT.red : SHOT.ink) : SHOT.soft;
+          c.font = (part.mark ? "600 36px " : "400 28px ") + SHOT.serif;
+          c.fillText(part.text, x, top + 36);
+          x += c.measureText(part.text).width;
+        });
       });
-      y += 46;
+      y += 48;
     };
     const classicalLines = (lines) => {
       if (!lines.length) return;
@@ -569,28 +587,12 @@
     y += 16;
     lineItems.forEach((item, idx) => {
       if (idx > 0) y += 18;
-      roleHeading("本卦變爻");
-      const top = y;
-      ops.push((c) => {
-        c.textAlign = "left";
-        c.fillStyle = SHOT.red;
-        c.font = "600 31px " + SHOT.serif;
-        c.fillText(item.label, pad, top + 31);
-      });
-      y += 31;
+      roleLine(true, cast.primary.fullName, item.label);
       classicalLines(item.lines);
       vernacularBlock(item.vernLines);
       if (!item.resultLabel && !item.resultText) return;
       y += 26;
-      roleHeading("之卦變爻");
-      const rtop = y;
-      ops.push((c) => {
-        c.textAlign = "left";
-        c.fillStyle = SHOT.ink;
-        c.font = "600 30px " + SHOT.serif;
-        c.fillText(item.resultLabel, pad, rtop + 30);
-      });
-      y += 30;
+      roleLine(false, cast.result.fullName, item.resultLabel);
       classicalLines(item.resultLines);
       vernacularBlock(item.resultVernLines);
     });
