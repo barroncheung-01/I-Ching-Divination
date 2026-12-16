@@ -460,9 +460,9 @@
     const figH = 6 * 32 - 14;
     let y = 0;
     const ops = [];
-    const rule = (yy) => ops.push((c) => {
-      c.strokeStyle = SHOT.line;
-      c.lineWidth = 1.5;
+    const rule = (yy, color, width) => ops.push((c) => {
+      c.strokeStyle = color || SHOT.line;
+      c.lineWidth = width || 1.5;
       c.beginPath();
       c.moveTo(pad, yy);
       c.lineTo(W - pad, yy);
@@ -576,7 +576,7 @@
       });
       y += 48;
     };
-    const classicalLines = (lines) => {
+    const classicalLines = (lines, color) => {
       if (!lines.length) return;
       y += 10;
       lines.forEach((line) => {
@@ -585,7 +585,7 @@
           c.fillStyle = SHOT.red;
           c.fillRect(pad, lt + 6, 4, 34);
           c.textAlign = "left";
-          c.fillStyle = SHOT.ink;
+          c.fillStyle = color;
           c.font = "400 34px " + SHOT.serif;
           c.fillText(line, pad + 26, lt + 33);
         });
@@ -615,12 +615,14 @@
     lineItems.forEach((item, idx) => {
       if (idx > 0) y += 18;
       roleLine(true, cast.primary.fullName, item.label);
-      classicalLines(item.lines);
+      classicalLines(item.lines, SHOT.red);
       vernacularBlock(item.vernLines);
       if (!item.resultLabel && !item.resultText) return;
+      y += 22;
+      rule(y, SHOT.soft, 3);
       y += 26;
       roleLine(false, cast.result.fullName, item.resultLabel);
-      classicalLines(item.resultLines);
+      classicalLines(item.resultLines, SHOT.ink);
       vernacularBlock(item.resultVernLines);
     });
     // 判斷只依本卦變爻，放在兩段爻辭之後，不為之卦另作判斷。

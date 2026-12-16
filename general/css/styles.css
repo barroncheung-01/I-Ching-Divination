@@ -567,11 +567,13 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   letter-spacing: 0.04em;
 }
 .line-primary .line-heading .line-mark { color: var(--cinnabar); }
+.line-primary .quote.answer-quote { color: var(--cinnabar); }
 .line-result .line-heading .line-mark { color: var(--ink); }
-.line-result {
-  margin-top: 0.95rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--line);
+/* Stronger than .line-pair .line-block, which clears the shared top border. */
+.line-pair .line-result {
+  margin-top: 1.15rem;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--ink-soft);
 }
 .line-result .vernacular { font-size: 0.98rem; }
 .vernacular-block {
