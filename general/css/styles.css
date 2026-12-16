@@ -532,7 +532,6 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 
 /* 變爻：最重要的答案 */
 .panel.answer { border-left: 4px solid var(--cinnabar); }
-.answer-label { color: var(--cinnabar); font-size: 1.15rem; }
 .quote.answer-quote {
   font-size: 1.32rem;
   font-weight: 600;
@@ -543,25 +542,36 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   padding: 0;
   border-top: 0;
 }
-.line-role {
-  margin: 0 0 0.2rem;
-  color: var(--ink);
-  font-size: 1.22rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+.line-heading {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.42rem;
+  row-gap: 0.08rem;
   line-height: 1.4;
 }
-.line-primary .answer-label { margin-top: 0.2rem; }
+.line-heading .line-k,
+.line-heading .line-mark {
+  white-space: nowrap;
+}
+.line-heading .line-k {
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+.line-heading .line-mark {
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.line-primary .line-heading .line-mark { color: var(--cinnabar); }
+.line-result .line-heading .line-mark { color: var(--ink); }
 .line-result {
   margin-top: 0.95rem;
   padding-top: 0.9rem;
   border-top: 1px solid var(--line);
-}
-.line-block .result-label {
-  margin: 0.2rem 0 0;
-  color: var(--ink);
-  font-size: 1.05rem;
-  font-weight: 600;
 }
 .line-result .vernacular { font-size: 0.98rem; }
 .vernacular-block {
