@@ -129,10 +129,8 @@
     const title = [
       el("h3", { class: "hex-name", text: "第" + hex.number + "卦 · " + hex.name }),
       el("p", { class: "full-name", text: hex.fullName }),
+      el("p", { class: "judgment", text: hex.judgment }),
     ];
-    if (hex.judgment.length <= 18) {
-      title.push(el("p", { class: "judgment", text: hex.judgment }));
-    }
     return el("article", { class: "hex-card" }, [
       el("div", { class: "hex-head" }, [
         el("p", { class: "role", text: role }),
@@ -140,11 +138,13 @@
       ]),
       figure(views, aria),
       el("div", { class: "hex-title" }, title),
-      el("p", {
+      el("div", {
         class: "hex-hint",
         id: role === "本卦" ? "primary-reading" : "result-reading",
-        text: hint,
-      }),
+      }, [
+        el("p", { class: "hex-hint-k", text: "輔助推斷" }),
+        el("p", { class: "hex-hint-text", text: hint }),
+      ]),
     ]);
   }
 
@@ -491,32 +491,47 @@
       });
       y += 32;
     };
-    /* 本卦與之卦同一水平，輔助文字放在各自卦名下。 */
+    /* 本卦與之卦同一水平。卦辭用正文色，輔助推斷用較小較淡的字，並加小標。 */
     const hexPair = (left, right) => {
       const gapX = 28;
       const colW = (inner - gapX) / 2;
       const box = { barW: 158, barH: 16, gap: 11, labelSize: 22, markSize: 26, labelGap: 10, markGap: 14 };
       const figH = 6 * (box.barH + box.gap) - box.gap;
       const cols = [left, right];
-      const textW = colW - 8;
+      const textW = colW - 16;
       cols.forEach((col) => {
         ctx.font = "400 22px " + SHOT.serif;
         col.noteLines = wrapText(ctx, col.note, textW);
         ctx.font = "600 30px " + SHOT.serif;
         col.nameLines = wrapText(ctx, "第" + col.hex.number + "卦 · " + col.hex.name, textW);
         ctx.font = "400 22px " + SHOT.serif;
+        col.judgeLines = col.hex.judgment ? wrapText(ctx, col.hex.judgment, textW) : [];
+        ctx.font = "400 20px " + SHOT.serif;
         col.hintLines = col.hint ? wrapText(ctx, col.hint, textW) : [];
       });
       const noteRows = Math.max(left.noteLines.length, right.noteLines.length);
-      const nameRows = Math.max(left.nameLines.length, right.nameLines.length);
-      const hintRows = Math.max(left.hintLines.length, right.hintLines.length);
       y += 26;
       const roleTop = y;
       const noteTop = roleTop + 40;
       const figTop = noteTop + noteRows * 30 + 12;
       const nameTop = figTop + figH + 20;
-      const fullTop = nameTop + nameRows * 40;
-      const hintTop = fullTop + 36;
+      cols.forEach((col) => {
+        let cursor = nameTop;
+        col.nameBase = cursor;
+        cursor += col.nameLines.length * 40;
+        col.fullBase = cursor;
+        cursor += 36;
+        col.judgeBase = cursor;
+        cursor += col.judgeLines.length * 32;
+        if (col.hintLines.length) {
+          cursor += 16;
+          col.hintLabelBase = cursor;
+          cursor += 26;
+          col.hintBase = cursor;
+          cursor += col.hintLines.length * 30;
+        }
+        col.bottom = cursor;
+      });
       const centers = [pad + colW / 2, pad + colW + gapX + colW / 2];
       ops.push((c) => {
         cols.forEach((col, i) => {
@@ -536,20 +551,27 @@
           c.fillStyle = SHOT.ink;
           c.font = "600 30px " + SHOT.serif;
           col.nameLines.forEach((line, li) => {
-            c.fillText(line, cx, nameTop + 30 + li * 40);
+            c.fillText(line, cx, col.nameBase + 30 + li * 40);
           });
           c.fillStyle = SHOT.soft;
           c.font = "400 24px " + SHOT.serif;
-          c.fillText(col.hex.fullName, cx, fullTop + 24);
-          if (!col.hintLines.length) return;
+          c.fillText(col.hex.fullName, cx, col.fullBase + 24);
           c.fillStyle = SHOT.ink;
           c.font = "400 22px " + SHOT.serif;
+          col.judgeLines.forEach((line, li) => {
+            c.fillText(line, cx, col.judgeBase + 22 + li * 32);
+          });
+          if (!col.hintLines.length) return;
+          c.fillStyle = SHOT.soft;
+          c.font = "400 16px " + SHOT.serif;
+          c.fillText("輔助推斷", cx, col.hintLabelBase + 16);
+          c.font = "400 20px " + SHOT.serif;
           col.hintLines.forEach((line, li) => {
-            c.fillText(line, cx, hintTop + 22 + li * 32);
+            c.fillText(line, cx, col.hintBase + 20 + li * 30);
           });
         });
       });
-      y = hintTop + (hintRows ? hintRows * 32 : 0);
+      y = Math.max(left.bottom, right.bottom);
     };
 
     // 問題
