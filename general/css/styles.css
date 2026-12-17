@@ -14,17 +14,22 @@
 }
 
 :root {
-  --paper: #e6ddd3; /* 90YR 48/062 淺米 */
-  --paper-2: #f6f5f2; /* 10YY 72/021 近白暖灰 */
-  --ink: #5c422b; /* 00YY 09/087 深巧克力棕 */
-  --ink-soft: #7e452e; /* 50YR 10/151 陶土 */
-  --line: #c1b097; /* 10YY 30/106 卡其 */
-  --cinnabar: #a8261a;
-  --cinnabar-soft: #f6ddd2;
-  --moss: #7e452e; /* 50YR 10/151 陶土 */
-  --shadow: 0 10px 30px rgba(92, 66, 43, 0.12);
-  --btn: #7e452e; /* 50YR 10/151 陶土 */
-  --btn-text: #f6f5f2; /* 10YY 72/021 */
+  --paper: #F7F9F4;
+  --paper-2: #FFFFFF;
+  --ink: #1E2B24;
+  --ink-soft: #4C5E53;
+  --line: #D3DED0;
+  --cinnabar: #1F4A38;
+  --cinnabar-soft: #EDF2EA;
+  --moss: #1F4A38;
+  --accent: #2E6B4F;
+  --bar-quiet: #111111;
+  --block: #EDF2EA;
+  --verdict-bg: #E1EBDD;
+  --divider: #7FA894;
+  --btn: #1F4A38;
+  --btn-text: #F7F9F4;
+  --shadow: none;
   --serif: "Noto Serif TC", "Songti TC", "PMingLiU", "Source Han Serif TC", "Noto Serif CJK TC", "STSong", serif;
 }
 
@@ -34,9 +39,7 @@ html { scroll-behavior: smooth; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(900px 420px at 0% -10%, #efece5, transparent 55%),
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--serif);
   font-size: 1.0625rem;
@@ -81,7 +84,7 @@ h1 {
   padding: 1.15rem 1.2rem 1.2rem;
   background: var(--paper-2);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--moss);
+  border-left: 4px solid var(--accent);
   box-shadow: var(--shadow);
 }
 
@@ -148,7 +151,7 @@ h1 {
   cursor: pointer;
 }
 
-.cast:hover { background: #5c422b; }
+.cast:hover { background: #163628; }
 .cast:focus-visible {
   outline: 3px solid var(--cinnabar);
   outline-offset: 3px;
@@ -230,7 +233,7 @@ h1 {
 
 .bar {
   height: 14px;
-  background: var(--ink);
+  background: var(--bar-quiet);
   border-radius: 1px;
 }
 .bar.pending {
@@ -241,17 +244,18 @@ h1 {
 .bar.broken {
   display: flex;
   justify-content: space-between;
-  background: transparent;
+  background: var(--bar-quiet);
 }
 .bar.broken i {
   display: block;
   width: 4rem;
   height: 14px;
-  background: var(--ink);
+  background: var(--bar-quiet);
   border-radius: 1px;
 }
 .yao.changing .bar:not(.broken),
 .yao.changing .bar.broken i { background: var(--cinnabar); }
+.yao.changing .bar.broken { background: transparent; }
 
 .mark {
   margin: 0;
@@ -374,7 +378,7 @@ table.coins {
 .history button {
   width: 100%;
   text-align: left;
-  background: transparent;
+  background: var(--paper-2);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.7rem 0.8rem;
@@ -451,7 +455,7 @@ table.coins {
   text-indent: 0.28em;
   cursor: pointer;
 }
-.shot-btn:hover { background: #efece5; }
+.shot-btn:hover { background: #EDF2EA; }
 .shot-btn:focus-visible { outline: 3px solid var(--cinnabar); outline-offset: 3px; }
 .shot-btn:disabled { opacity: 0.6; cursor: wait; }
 .shot-status {
@@ -471,7 +475,7 @@ table.coins {
   align-items: flex-start;
   justify-content: center;
   padding: 1rem;
-  background: rgba(92, 66, 43, 0.66);
+  background: rgba(30, 43, 36, 0.62);
   overflow-y: auto;
 }
 .shot-overlay[hidden] { display: none; }
@@ -544,7 +548,11 @@ table.coins {
 body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !important; }
 
 /* 變爻：最重要的答案 */
-.panel.answer { border-left: 4px solid var(--cinnabar); }
+.panel.answer {
+  border-left-width: 1px;
+  border-left-color: var(--line);
+  padding-left: calc(1.05rem + 3px);
+}
 .quote.answer-quote {
   font-size: 1.32rem;
   font-weight: 600;
@@ -579,26 +587,28 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   font-weight: 600;
   letter-spacing: 0.04em;
 }
+/* 本卦特別標註與爻辭左線是墨綠。之卦特別標註維持墨色，不套用處方占問的對調。白話維持 --moss。 */
 .line-primary .line-heading .line-mark { color: var(--cinnabar); }
 .line-primary .quote.answer-quote { color: var(--cinnabar); }
 .line-result .line-heading .line-mark { color: var(--ink); }
-/* Equal padding and negative margin, so the heading still fits on one line. */
 .line-pair .line-primary {
-  margin: 0.15rem -0.45rem 0;
+  margin: 0.15rem 0 0;
   padding: 0.7rem 0.45rem 0.8rem;
-  background: color-mix(in srgb, var(--cinnabar) 12%, var(--paper-2));
-  border-radius: 12px;
+  background: var(--block);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
 }
-.line-result .quote { border-left-color: color-mix(in srgb, var(--ink-soft) 45%, var(--line)); }
-/* Stronger than .line-pair .line-block, which clears the shared top border.
-   The rule sits in the gap; the panel itself matches the primary block. */
+.line-primary .quote { border-left-color: var(--cinnabar); }
+.line-result .quote { border-left-color: var(--cinnabar); }
 .line-pair .line-result {
   position: relative;
-  margin: 1.15rem -0.45rem 0;
+  margin: 1rem 0 0;
   padding: 0.7rem 0.45rem 0.8rem;
-  background: color-mix(in srgb, var(--ink) 10%, var(--paper-2));
-  border-radius: 12px;
-  border-top: 0;
+  background: var(--block);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--cinnabar);
+  border-radius: 10px;
 }
 .line-pair .line-result::before {
   content: "";
@@ -606,7 +616,7 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   left: 0;
   right: 0;
   top: -0.58rem;
-  border-top: 2px solid var(--ink-soft);
+  border-top: 2px dashed var(--divider);
 }
 .line-result .vernacular { font-size: 0.98rem; }
 .vernacular-block {
@@ -627,9 +637,11 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 .verdict {
   margin-top: 1.15rem;
   padding: 0.75rem 0.9rem 0.85rem;
-  background: #efece5;
+  padding-left: calc(0.9rem - 4px);
+  background: var(--verdict-bg);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+  border-radius: 10px;
 }
 .verdict-k {
   margin: 0;
@@ -672,7 +684,7 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   width: 2.6rem;
   height: auto;
   margin: 0 0 0.7rem;
-  color: #5c422b;
+  color: var(--moss);
 }
 
 /* 窄螢幕仍左右並排，爻名、爻象、卦名收進半張卡片裡。 */
