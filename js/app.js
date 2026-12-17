@@ -154,8 +154,9 @@
         changed ? lineArticle(cast.result.fullName, changed, false) : null,
       ]),
     ]);
+    let verdict = null;
     if (j) {
-      const verdict = el("div", { class: "verdict verdict-" + j.kind, id: "verdict" }, [
+      verdict = el("div", { class: "verdict verdict-" + j.kind, id: "verdict" }, [
         el("p", { class: "verdict-k" }, [
           "判斷",
           el("span", { class: "verdict-basis", text: "依本卦變爻" }),
@@ -163,7 +164,6 @@
         el("p", { class: "verdict-main", text: j.verdict }),
       ]);
       if (j.trendText) verdict.append(el("p", { class: "verdict-trend", text: j.trendText }));
-      changingSection.append(verdict);
     }
 
     results.append(
@@ -172,6 +172,7 @@
         hexCard(cast.result, cast.resultViews, "之卦", "最終療效與預後趨勢", cast.resultReading.result.text),
       ]),
       changingSection,
+      ...(verdict ? [verdict] : []),
       el("p", { class: "note", text: "僅供參照，不能代替臨床判斷。" }),
       shotBar(cast)
     );
@@ -699,9 +700,9 @@
       classicalLines(item.resultLines, SHOT.ink, SHOT.barQuiet);
       vernacularBlock(item.resultVernLines);
     });
-    // 判斷只依本卦變爻，放在兩段爻辭之後，不為之卦另作判斷。
+    // 判斷只依本卦變爻，放在變爻內容之外，與之卦隔開一段空隙。
     if (judgment) {
-      y += 24;
+      y += 56;
       const boxTop = y;
       const boxH = 18 + 30 + verdictLines.length * 46 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
       ops.push((c) => {

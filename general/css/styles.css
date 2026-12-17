@@ -613,7 +613,7 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   line-height: 1.65;
 }
 .verdict {
-  margin-top: 0.9rem;
+  margin-top: 1.15rem;
   padding: 0.75rem 0.9rem 0.85rem;
   background: #efece5;
   border: 1px solid var(--line);
@@ -737,6 +737,6 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   .panel.answer .quote.answer-quote,
   .panel.answer .vernacular { font-size: 0.94rem; }
   .panel.answer .line-result .vernacular { font-size: 0.9rem; }
-  .panel.answer .verdict-main { font-size: 1.04rem; }
-  .panel.answer .verdict-trend { font-size: 0.92rem; }
+  .verdict-main { font-size: 1.04rem; }
+  .verdict-trend { font-size: 0.92rem; }
 }
