@@ -156,7 +156,10 @@
     ]);
     if (j) {
       const verdict = el("div", { class: "verdict verdict-" + j.kind, id: "verdict" }, [
-        el("p", { class: "verdict-k", text: "判斷" }),
+        el("p", { class: "verdict-k" }, [
+          "判斷",
+          el("span", { class: "verdict-basis", text: "依本卦變爻" }),
+        ]),
         el("p", { class: "verdict-main", text: j.verdict }),
       ]);
       if (j.trendText) verdict.append(el("p", { class: "verdict-trend", text: j.trendText }));
@@ -191,6 +194,8 @@
     soft: "#7e452e",
     line: "#c1b097",
     red: "#a8261a",
+    redSoft: "#eddcd8",
+    barQuiet: "#a38068",
     moss: "#7e452e",
     serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
   };
@@ -576,13 +581,13 @@
       });
       y += 48;
     };
-    const classicalLines = (lines, color) => {
+    const classicalLines = (lines, color, barColor) => {
       if (!lines.length) return;
       y += 10;
       lines.forEach((line) => {
         const lt = y;
         ops.push((c) => {
-          c.fillStyle = SHOT.red;
+          c.fillStyle = barColor;
           c.fillRect(pad, lt + 6, 4, 34);
           c.textAlign = "left";
           c.fillStyle = color;
@@ -614,15 +619,35 @@
     y += 16;
     lineItems.forEach((item, idx) => {
       if (idx > 0) y += 18;
+      const wash = { top: y, bottom: y };
+      ops.push((c) => {
+        const h = wash.bottom - wash.top;
+        if (h <= 0) return;
+        const x = pad - 10;
+        const w = inner + 10;
+        const r = 16;
+        c.fillStyle = SHOT.redSoft;
+        c.beginPath();
+        c.moveTo(x + r, wash.top);
+        c.arcTo(x + w, wash.top, x + w, wash.top + h, r);
+        c.arcTo(x + w, wash.top + h, x, wash.top + h, r);
+        c.arcTo(x, wash.top + h, x, wash.top, r);
+        c.arcTo(x, wash.top, x + w, wash.top, r);
+        c.closePath();
+        c.fill();
+      });
+      y += 18;
       roleLine(true, cast.primary.fullName, item.label);
-      classicalLines(item.lines, SHOT.red);
+      classicalLines(item.lines, SHOT.red, SHOT.red);
       vernacularBlock(item.vernLines);
+      y += 16;
+      wash.bottom = y;
       if (!item.resultLabel && !item.resultText) return;
       y += 22;
       rule(y, SHOT.soft, 3);
       y += 26;
       roleLine(false, cast.result.fullName, item.resultLabel);
-      classicalLines(item.resultLines, SHOT.ink);
+      classicalLines(item.resultLines, SHOT.ink, SHOT.barQuiet);
       vernacularBlock(item.resultVernLines);
     });
     // 判斷只依本卦變爻，放在兩段爻辭之後，不為之卦另作判斷。
@@ -654,6 +679,10 @@
         c.fillStyle = SHOT.moss;
         c.font = "600 24px " + SHOT.serif;
         c.fillText("判斷", pad + 22, kt + 24);
+        const labelW = c.measureText("判斷").width;
+        c.fillStyle = SHOT.soft;
+        c.font = "400 22px " + SHOT.serif;
+        c.fillText("依本卦變爻", pad + 22 + labelW + 18, kt + 23);
       });
       y += 30;
       verdictLines.forEach((line) => {
