@@ -569,6 +569,14 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 .line-primary .line-heading .line-mark { color: var(--cinnabar); }
 .line-primary .quote.answer-quote { color: var(--cinnabar); }
 .line-result .line-heading .line-mark { color: var(--ink); }
+/* Equal padding and negative margin, so the heading still fits on one line. */
+.line-pair .line-primary {
+  margin: 0.15rem -0.45rem 0;
+  padding: 0.7rem 0.45rem 0.8rem;
+  background: color-mix(in srgb, var(--cinnabar) 12%, var(--paper-2));
+  border-radius: 12px;
+}
+.line-result .quote { border-left-color: color-mix(in srgb, var(--ink-soft) 45%, var(--line)); }
 /* Stronger than .line-pair .line-block, which clears the shared top border. */
 .line-pair .line-result {
   margin-top: 1.15rem;
@@ -600,9 +608,18 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 }
 .verdict-k {
   margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.55rem;
   color: var(--moss);
   font-size: 0.82rem;
   letter-spacing: 0.18em;
+}
+.verdict-basis {
+  color: var(--ink-soft);
+  font-weight: 400;
+  letter-spacing: 0.08em;
 }
 .verdict-main {
   margin: 0.2rem 0 0;
