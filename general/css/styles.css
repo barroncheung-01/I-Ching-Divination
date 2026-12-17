@@ -627,8 +627,11 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 .verdict {
   margin-top: 1.15rem;
   padding: 0.75rem 0.9rem 0.85rem;
-  background: #efece5;
-  border: 1px solid var(--line);
+  /* Pale green fill and a green left rule, same as the prescription page.
+     --moss here is terracotta, so the rule is a literal green. */
+  background: #e4ebe6;
+  border: 1px solid #b7c7c0;
+  border-left: 4px solid #2c4a43;
   border-radius: 12px;
 }
 .verdict-k {
