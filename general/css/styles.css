@@ -764,3 +764,82 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   .verdict-main { font-size: 1.04rem; }
   .verdict-trend { font-size: 0.92rem; }
 }
+
+/* Approved: thin box borders, ink 本卦 / ink-green 之卦, light-green quiet lines, 12px buttons, WhatsApp. */
+.verdict {
+  border-left-width: 1px;
+  border-left-color: var(--line);
+  padding-left: calc(0.9rem - 1px);
+}
+.line-pair .line-primary,
+.line-pair .line-result {
+  border-left-width: 1px;
+  border-left-color: var(--line);
+  padding-left: calc(0.45rem + 3px);
+}
+.line-primary .line-heading .line-mark,
+.line-primary .quote.answer-quote { color: #1E2B24; }
+.line-result .line-heading .line-mark,
+.line-result .quote.answer-quote { color: #1F4A38; }
+.bar,
+.bar.broken,
+.bar.broken i { background: #9BBFA6; }
+.yao.changing .bar:not(.broken),
+.yao.changing .bar.broken i { background: #1F4A38; }
+.yao.changing .bar.broken { background: transparent; }
+
+.cast,
+.shot-btn,
+.shot-copy,
+.shot-actions a,
+.shot-actions button {
+  border-radius: 12px;
+}
+.line-stack { margin: 0; }
+.line-role {
+  margin: 0.15rem 0 0.38rem;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+.line-stack + .line-stack { margin-top: 0.85rem; }
+.line-pair .line-result { margin-top: 0; }
+.line-pair .line-result::before { content: none; display: none; }
+.line-heading { justify-content: flex-start; }
+
+@media (max-width: 560px) {
+  .pair .judgment { font-size: 0.72rem; }
+}
+.panel.answer h2 .role-note {
+  display: inline;
+  margin-top: 0;
+  margin-left: 0.55rem;
+}
+@media (max-width: 839px) {
+  .verdict-main { font-size: 0.9rem; }
+}
+
+.shot-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(100%, 36rem);
+}
+.shot-btn {
+  width: 100%;
+  max-width: none;
+}
+.shot-btn.shot-share-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  letter-spacing: 0;
+  text-indent: 0;
+}
+.shot-share-whatsapp .wa-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}

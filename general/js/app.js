@@ -109,17 +109,19 @@
 
   function lineArticle(hexName, line, primary) {
     const role = primary ? "本卦" : "之卦";
-    return el("article", { class: primary ? "line-block line-primary" : "line-block line-result" }, [
-      el("h3", { class: "line-heading", "aria-label": role + " " + hexName + " 變爻 " + line.label }, [
-        el("span", { class: "line-k", text: role }),
-        el("span", { class: "line-mark", text: hexName }),
-        el("span", { class: "line-k", text: "變爻" }),
-        el("span", { class: "line-mark", text: line.label }),
-      ]),
-      el("p", { class: "quote answer-quote", text: line.classical }),
-      el("div", { class: "vernacular-block" }, [
-        el("p", { class: "vernacular-k", text: "白話" }),
-        el("p", { class: "vernacular", text: line.vernacular || "" }),
+    return el("div", { class: "line-stack" }, [
+      el("p", { class: "line-role", text: role }),
+      el("article", { class: primary ? "line-block line-primary" : "line-block line-result" }, [
+        el("h3", { class: "line-heading", "aria-label": role + " " + hexName + " 變爻 " + line.label }, [
+          el("span", { class: "line-mark", text: hexName }),
+          el("span", { class: "line-k", text: "變爻" }),
+          el("span", { class: "line-mark", text: line.label }),
+        ]),
+        el("p", { class: "quote answer-quote", text: line.classical }),
+        el("div", { class: "vernacular-block" }, [
+          el("p", { class: "vernacular-k", text: "白話" }),
+          el("p", { class: "vernacular", text: line.vernacular || "" }),
+        ]),
       ]),
     ]);
   }
@@ -156,7 +158,7 @@
     const changed = changedLine(cast, line);
 
     const changingSection = el("section", { class: "panel answer", id: "lines" }, [
-      el("h2", {}, ["變爻", el("span", { class: "role-note", text: "關鍵轉折與最直接的答案 · 最重要的答案" })]),
+      el("h2", {}, ["變爻", el("span", { class: "role-note", text: "關鍵轉折 · 最重要的答案" })]),
       el("div", { class: "line-pair" }, [
         lineArticle(cast.primary.fullName, line, true),
         changed ? lineArticle(cast.result.fullName, changed, false) : null,
@@ -196,10 +198,10 @@
     line: "#D3DED0",
     moss: "#1F4A38",
     change: "#1F4A38",
-    quiet: "#111111",
-    primaryText: "#1F4A38",
+    quiet: "#9BBFA6",
+    primaryText: "#1E2B24",
     primaryBar: "#1F4A38",
-    resultText: "#1E2B24",
+    resultText: "#1F4A38",
     resultBar: "#1F4A38",
     block: "#EDF2EA",
     verdictBg: "#E1EBDD",
@@ -231,9 +233,93 @@
     return entry.pending;
   }
 
+  function whatsAppIcon() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "wa-logo");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("fill", "currentColor");
+    path.setAttribute("d", "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.589 5.945L0 24l6.335-1.652a11.882 11.882 0 0 0 5.71 1.454h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z");
+    svg.append(path);
+    return svg;
+  }
+
+  function whatsAppButton() {
+    return el("button", { class: "shot-btn shot-share-whatsapp", type: "button" }, [
+      whatsAppIcon(),
+      el("span", { text: "WhatsApp" }),
+    ]);
+  }
+
+  /* Same PNG as 拷貝圖片, image only. File share opens the system sheet; otherwise download and open WhatsApp. */
+  function shareShotToWhatsApp(cast, note) {
+    const question = currentQuestion();
+    const ready = shotReady && shotReady.cast === cast && shotReady.question === question && shotReady.blob;
+    if (ready) {
+      sendPngToWhatsApp(shotReady.blob, note);
+      return;
+    }
+    note.textContent = "正在產生圖片…";
+    prepareShot(cast).then((blob) => {
+      sendPngToWhatsApp(blob, note);
+    }).catch((err) => {
+      console.error(err);
+      note.textContent = "圖片未能產生，請再試一次。";
+    });
+  }
+
+  function sendPngToWhatsApp(blob, note) {
+    const file = new File([blob], shotFileName(), { type: "image/png" });
+    const payload = { files: [file] };
+    let canShare = false;
+    try {
+      canShare = !!(navigator.share && (!navigator.canShare || navigator.canShare(payload)));
+    } catch (err) {
+      canShare = false;
+    }
+    if (!canShare) {
+      fallbackWhatsApp(blob, note);
+      return;
+    }
+    navigator.share(payload).then(() => {
+      note.textContent = "";
+    }).catch((err) => {
+      if (err && err.name === "AbortError") {
+        note.textContent = "";
+        return;
+      }
+      console.error(err);
+      fallbackWhatsApp(blob, note);
+    });
+  }
+
+  function fallbackWhatsApp(blob, note) {
+    const png = blob && blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
+    const url = URL.createObjectURL(png);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = shotFileName();
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    let opened = null;
+    try {
+      opened = window.open("https://wa.me/", "_blank", "noopener");
+    } catch (err) {
+      opened = null;
+    }
+    note.textContent = opened
+      ? "已下載圖片，請在 WhatsApp 選擇這張圖片傳送。"
+      : "已下載圖片。請開啟 WhatsApp，選擇這張圖片傳送。";
+  }
+
   function shotBar(cast) {
     const button = el("button", { class: "shot-btn", type: "button", text: "一鍵截圖" });
     const copyButton = el("button", { class: "shot-btn shot-copy-direct", type: "button", text: "拷貝圖片" });
+    const waButton = whatsAppButton();
     const questionButton = el("button", { class: "shot-btn shot-copy-question", type: "button", text: "拷貝提問" });
     const note = el("p", { class: "shot-status", role: "status" });
     prepareShot(cast).catch((err) => console.error(err));
@@ -258,11 +344,14 @@
     copyButton.addEventListener("click", () => {
       copyDirectShot(cast, note);
     });
+    waButton.addEventListener("click", () => {
+      shareShotToWhatsApp(cast, note);
+    });
     questionButton.addEventListener("click", () => {
       copyQuestionText(note);
     });
     return el("div", { class: "shot-bar" }, [
-      el("div", { class: "shot-row" }, [button, copyButton, questionButton]),
+      el("div", { class: "shot-row" }, [button, copyButton, waButton, questionButton]),
       note,
     ]);
   }
@@ -466,7 +555,7 @@
     const primaryReadingText = "現狀：" + cast.primaryReading.primary.text;
     const resultReadingText = "趨勢：" + cast.resultReading.result.text;
     const judgment = cast.judgment;
-    ctx.font = "600 31px " + SHOT.serif;
+    ctx.font = "600 27px " + SHOT.serif;
     const verdictLines = judgment ? wrapText(ctx, judgment.verdict, inner - 28) : [];
     ctx.font = "400 27px " + SHOT.serif;
     const trendLines = judgment && judgment.trendText ? wrapText(ctx, judgment.trendText, inner - 28) : [];
@@ -513,7 +602,7 @@
         col.noteLines = wrapText(ctx, col.note, textW);
         ctx.font = "600 30px " + SHOT.serif;
         col.nameLines = wrapText(ctx, "第" + col.hex.number + "卦 · " + col.hex.name, textW);
-        ctx.font = "400 22px " + SHOT.serif;
+        ctx.font = "400 19px " + SHOT.serif;
         col.judgeLines = col.hex.judgment ? wrapText(ctx, col.hex.judgment, textW) : [];
         ctx.font = "400 20px " + SHOT.serif;
         col.hintLines = col.hint ? wrapText(ctx, col.hint, textW) : [];
@@ -531,7 +620,7 @@
         col.fullBase = cursor;
         cursor += 36;
         col.judgeBase = cursor;
-        cursor += col.judgeLines.length * 32;
+        cursor += col.judgeLines.length * 28;
         if (col.hintLines.length) {
           cursor += 14;
           col.hintRule = cursor;
@@ -566,9 +655,9 @@
           c.font = "400 24px " + SHOT.serif;
           c.fillText(col.hex.fullName, cx, col.fullBase + 24);
           c.fillStyle = SHOT.ink;
-          c.font = "400 22px " + SHOT.serif;
+          c.font = "400 19px " + SHOT.serif;
           col.judgeLines.forEach((line, li) => {
-            c.fillText(line, cx, col.judgeBase + 22 + li * 32);
+            c.fillText(line, cx, col.judgeBase + 19 + li * 28);
           });
           if (!col.hintLines.length) return;
           c.save();
@@ -627,10 +716,9 @@
       });
       y += 32;
     };
-    const roleLine = (primary, hexName, lineLabel) => {
+    const lineHeading = (primary, hexName, lineLabel) => {
       const top = y;
       const parts = [
-        { text: primary ? "本卦" : "之卦", mark: false },
         { text: hexName, mark: true },
         { text: "變爻", mark: false },
         { text: lineLabel, mark: true },
@@ -648,7 +736,44 @@
           x += c.measureText(part.text).width;
         });
       });
-      y += 48;
+      y += 44;
+    };
+    const roleCaption = (text) => {
+      const top = y;
+      ops.push((c) => {
+        c.save();
+        c.textAlign = "center";
+        c.textBaseline = "alphabetic";
+        c.fillStyle = SHOT.soft;
+        c.font = "400 26px " + SHOT.serif;
+        if ("letterSpacing" in c) c.letterSpacing = "0.12em";
+        c.fillText(text, W / 2, top + 26);
+        c.restore();
+      });
+      y += 34;
+    };
+    const openLineBox = () => {
+      const wash = { top: y, bottom: y };
+      ops.push((c) => {
+        const h = wash.bottom - wash.top;
+        if (h <= 0) return;
+        const x = pad - 10;
+        const w = inner + 20;
+        const r = 16;
+        c.beginPath();
+        c.moveTo(x + r, wash.top);
+        c.arcTo(x + w, wash.top, x + w, wash.top + h, r);
+        c.arcTo(x + w, wash.top + h, x, wash.top + h, r);
+        c.arcTo(x, wash.top + h, x, wash.top, r);
+        c.arcTo(x, wash.top, x + w, wash.top, r);
+        c.closePath();
+        c.fillStyle = SHOT.block;
+        c.fill();
+        c.strokeStyle = SHOT.line;
+        c.lineWidth = 1.5;
+        c.stroke();
+      });
+      return wash;
     };
     const classicalLines = (lines, color, barColor) => {
       if (!lines.length) return;
@@ -682,58 +807,28 @@
       });
     };
 
-    // 變爻：本卦爻辭為主，之卦同一爻位並列其下。
+    // 變爻：本卦、之卦分框。框外居中標示本卦／之卦，框內左對齊卦名與爻名。
     y += 30;
-    heading("變爻", "關鍵轉折與最直接的答案");
-    y += 16;
+    heading("變爻", "關鍵轉折 · 最重要的答案");
+    y += 18;
     lineItems.forEach((item, idx) => {
       if (idx > 0) y += 18;
-      const wash = { top: y, bottom: y };
-      ops.push((c) => {
-        const h = wash.bottom - wash.top;
-        if (h <= 0) return;
-        const x = pad - 10;
-        const w = inner + 10;
-        const r = 16;
-        c.fillStyle = SHOT.block;
-        c.beginPath();
-        c.moveTo(x + r, wash.top);
-        c.arcTo(x + w, wash.top, x + w, wash.top + h, r);
-        c.arcTo(x + w, wash.top + h, x, wash.top + h, r);
-        c.arcTo(x, wash.top + h, x, wash.top, r);
-        c.arcTo(x, wash.top, x + w, wash.top, r);
-        c.closePath();
-        c.fill();
-      });
+      roleCaption("本卦");
+      y += 8;
+      const wash = openLineBox();
       y += 18;
-      roleLine(true, cast.primary.fullName, item.label);
+      lineHeading(true, cast.primary.fullName, item.label);
       classicalLines(item.lines, SHOT.primaryText, SHOT.primaryBar);
       vernacularBlock(item.vernLines);
       y += 16;
       wash.bottom = y;
       if (!item.resultLabel && !item.resultText) return;
-      y += 22;
-      rule(y, SHOT.divider, 2, true);
-      y += 22;
-      const resultWash = { top: y, bottom: y };
-      ops.push((c) => {
-        const h = resultWash.bottom - resultWash.top;
-        if (h <= 0) return;
-        const x = pad - 10;
-        const w = inner + 10;
-        const r = 16;
-        c.fillStyle = SHOT.block;
-        c.beginPath();
-        c.moveTo(x + r, resultWash.top);
-        c.arcTo(x + w, resultWash.top, x + w, resultWash.top + h, r);
-        c.arcTo(x + w, resultWash.top + h, x, resultWash.top + h, r);
-        c.arcTo(x, resultWash.top + h, x, resultWash.top, r);
-        c.arcTo(x, resultWash.top, x + w, resultWash.top, r);
-        c.closePath();
-        c.fill();
-      });
+      y += 20;
+      roleCaption("之卦");
+      y += 8;
+      const resultWash = openLineBox();
       y += 18;
-      roleLine(false, cast.result.fullName, item.resultLabel);
+      lineHeading(false, cast.result.fullName, item.resultLabel);
       classicalLines(item.resultLines, SHOT.resultText, SHOT.resultBar);
       vernacularBlock(item.resultVernLines);
       y += 16;
@@ -743,7 +838,7 @@
     if (judgment) {
       y += 56;
       const boxTop = y;
-      const boxH = 18 + 30 + verdictLines.length * 46 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
+      const boxH = 18 + 30 + verdictLines.length * 40 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
       ops.push((c) => {
         c.fillStyle = SHOT.verdictBg;
         c.strokeStyle = SHOT.line;
@@ -759,11 +854,6 @@
         c.arcTo(x, boxTop, x + w, boxTop, r);
         c.closePath();
         c.fill();
-        c.save();
-        c.clip();
-        c.fillStyle = SHOT.edge;
-        c.fillRect(x, boxTop, 8, boxH);
-        c.restore();
         c.beginPath();
         c.moveTo(x + r, boxTop);
         c.arcTo(x + w, boxTop, x + w, boxTop + boxH, r);
@@ -791,10 +881,10 @@
         ops.push((c) => {
           c.textAlign = "left";
           c.fillStyle = SHOT.ink;
-          c.font = "600 31px " + SHOT.serif;
-          c.fillText(line, pad + 22, lt + 33);
+          c.font = "600 27px " + SHOT.serif;
+          c.fillText(line, pad + 22, lt + 29);
         });
-        y += 46;
+        y += 40;
       });
       if (trendLines.length) {
         y += 10;
