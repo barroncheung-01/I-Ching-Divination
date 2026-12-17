@@ -124,19 +124,28 @@
     ]);
   }
 
-  function hexCard(hex, views, role, note) {
+  function hexCard(hex, views, role, note, hint) {
     const aria = role + "，" + note + "，" + hex.fullName;
-    const children = [
-      el("p", { class: "role", text: role }),
-      el("p", { class: "role-note", text: note }),
-      figure(views, aria),
+    const title = [
       el("h3", { class: "hex-name", text: "第" + hex.number + "卦 · " + hex.name }),
       el("p", { class: "full-name", text: hex.fullName }),
     ];
     if (hex.judgment.length <= 18) {
-      children.push(el("p", { class: "judgment", text: hex.judgment }));
+      title.push(el("p", { class: "judgment", text: hex.judgment }));
     }
-    return el("article", { class: "hex-card" }, children);
+    return el("article", { class: "hex-card" }, [
+      el("div", { class: "hex-head" }, [
+        el("p", { class: "role", text: role }),
+        el("p", { class: "role-note", text: note }),
+      ]),
+      figure(views, aria),
+      el("div", { class: "hex-title" }, title),
+      el("p", {
+        class: "hex-hint",
+        id: role === "本卦" ? "primary-reading" : "result-reading",
+        text: hint,
+      }),
+    ]);
   }
 
   function render(cast) {
@@ -168,18 +177,10 @@
 
     results.append(
       el("div", { class: "pair" }, [
-        hexCard(cast.primary, cast.views, "本卦", "事情現狀"),
-        hexCard(cast.result, cast.resultViews, "之卦", "發展與結果趨勢"),
+        hexCard(cast.primary, cast.views, "本卦", "事情現狀", "現狀：" + cast.primaryReading.primary.text),
+        hexCard(cast.result, cast.resultViews, "之卦", "發展與結果趨勢", "趨勢：" + cast.resultReading.result.text),
       ]),
       changingSection,
-      el("section", { class: "panel", id: "primary-reading" }, [
-        el("h2", { text: "本卦" }),
-        el("p", { class: "reading", text: "現狀：" + cast.primaryReading.primary.text }),
-      ]),
-      el("section", { class: "panel", id: "result-reading" }, [
-        el("h2", { text: "之卦" }),
-        el("p", { class: "reading", text: "趨勢：" + cast.resultReading.result.text }),
-      ]),
       el("p", { class: "note", text: "僅供參照，仍須結合實際情況判斷。" }),
       shotBar(cast)
     );
@@ -381,10 +382,14 @@
     }
   }
 
-  function drawFigure(ctx, views, cx, top) {
-    const barW = 190;
-    const barH = 18;
-    const gap = 14;
+  function drawFigure(ctx, views, cx, top, box) {
+    const barW = box ? box.barW : 190;
+    const barH = box ? box.barH : 18;
+    const gap = box ? box.gap : 14;
+    const labelSize = box ? box.labelSize : 24;
+    const markSize = box ? box.markSize : 30;
+    const labelGap = box ? box.labelGap : 18;
+    const markGap = box ? box.markGap : 30;
     const rowH = barH + gap;
     const left = cx - barW / 2;
     ctx.textBaseline = "middle";
@@ -392,9 +397,9 @@
       const mid = top + i * rowH + barH / 2;
       const color = view.changing ? SHOT.red : SHOT.ink;
       ctx.fillStyle = view.changing ? SHOT.red : SHOT.soft;
-      ctx.font = "400 24px " + SHOT.serif;
+      ctx.font = "400 " + labelSize + "px " + SHOT.serif;
       ctx.textAlign = "right";
-      ctx.fillText(view.label, left - 18, mid);
+      ctx.fillText(view.label, left - labelGap, mid);
       ctx.fillStyle = color;
       if (view.yang) {
         ctx.fillRect(left, mid - barH / 2, barW, barH);
@@ -405,9 +410,9 @@
       }
       if (view.mark) {
         ctx.fillStyle = SHOT.red;
-        ctx.font = "400 30px " + SHOT.serif;
+        ctx.font = "400 " + markSize + "px " + SHOT.serif;
         ctx.textAlign = "center";
-        ctx.fillText(view.mark, left + barW + 30, mid + 1);
+        ctx.fillText(view.mark, left + barW + markGap, mid + 1);
       }
     });
     ctx.textBaseline = "alphabetic";
@@ -453,16 +458,12 @@
     });
     const primaryReadingText = "現狀：" + cast.primaryReading.primary.text;
     const resultReadingText = "趨勢：" + cast.resultReading.result.text;
-    ctx.font = "400 28px " + SHOT.serif;
-    const primaryReadingLines = wrapText(ctx, primaryReadingText, inner);
-    const resultReadingLines = wrapText(ctx, resultReadingText, inner);
     const judgment = cast.judgment;
     ctx.font = "600 31px " + SHOT.serif;
     const verdictLines = judgment ? wrapText(ctx, judgment.verdict, inner - 28) : [];
     ctx.font = "400 27px " + SHOT.serif;
     const trendLines = judgment && judgment.trendText ? wrapText(ctx, judgment.trendText, inner - 28) : [];
 
-    const figH = 6 * 32 - 14;
     let y = 0;
     const ops = [];
     const rule = (yy, color, width) => ops.push((c) => {
@@ -490,37 +491,65 @@
       });
       y += 32;
     };
-    const readingBlock = (lines) => {
-      y += 22;
-      lines.forEach((line) => {
-        const lt = y;
-        ops.push((c) => {
-          c.textAlign = "left";
-          c.fillStyle = SHOT.ink;
-          c.font = "400 28px " + SHOT.serif;
-          c.fillText(line, pad, lt + 28);
-        });
-        y += 42;
+    /* 本卦與之卦同一水平，輔助文字放在各自卦名下。 */
+    const hexPair = (left, right) => {
+      const gapX = 28;
+      const colW = (inner - gapX) / 2;
+      const box = { barW: 158, barH: 16, gap: 11, labelSize: 22, markSize: 26, labelGap: 10, markGap: 14 };
+      const figH = 6 * (box.barH + box.gap) - box.gap;
+      const cols = [left, right];
+      const textW = colW - 8;
+      cols.forEach((col) => {
+        ctx.font = "400 22px " + SHOT.serif;
+        col.noteLines = wrapText(ctx, col.note, textW);
+        ctx.font = "600 30px " + SHOT.serif;
+        col.nameLines = wrapText(ctx, "第" + col.hex.number + "卦 · " + col.hex.name, textW);
+        ctx.font = "400 22px " + SHOT.serif;
+        col.hintLines = col.hint ? wrapText(ctx, col.hint, textW) : [];
       });
-    };
-    const hexBlock = (hex, views) => {
+      const noteRows = Math.max(left.noteLines.length, right.noteLines.length);
+      const nameRows = Math.max(left.nameLines.length, right.nameLines.length);
+      const hintRows = Math.max(left.hintLines.length, right.hintLines.length);
       y += 26;
-      const top = y;
+      const roleTop = y;
+      const noteTop = roleTop + 40;
+      const figTop = noteTop + noteRows * 30 + 12;
+      const nameTop = figTop + figH + 20;
+      const fullTop = nameTop + nameRows * 40;
+      const hintTop = fullTop + 36;
+      const centers = [pad + colW / 2, pad + colW + gapX + colW / 2];
       ops.push((c) => {
-        drawFigure(c, views, W / 2, top);
+        cols.forEach((col, i) => {
+          const cx = centers[i];
+          c.textAlign = "center";
+          c.textBaseline = "alphabetic";
+          c.fillStyle = SHOT.moss;
+          c.font = "600 30px " + SHOT.serif;
+          c.fillText(col.role, cx, roleTop + 30);
+          c.fillStyle = SHOT.soft;
+          c.font = "400 22px " + SHOT.serif;
+          col.noteLines.forEach((line, li) => {
+            c.fillText(line, cx, noteTop + 22 + li * 30);
+          });
+          drawFigure(c, col.views, cx, figTop, box);
+          c.textAlign = "center";
+          c.fillStyle = SHOT.ink;
+          c.font = "600 30px " + SHOT.serif;
+          col.nameLines.forEach((line, li) => {
+            c.fillText(line, cx, nameTop + 30 + li * 40);
+          });
+          c.fillStyle = SHOT.soft;
+          c.font = "400 24px " + SHOT.serif;
+          c.fillText(col.hex.fullName, cx, fullTop + 24);
+          if (!col.hintLines.length) return;
+          c.fillStyle = SHOT.ink;
+          c.font = "400 22px " + SHOT.serif;
+          col.hintLines.forEach((line, li) => {
+            c.fillText(line, cx, hintTop + 22 + li * 32);
+          });
+        });
       });
-      y += figH + 30;
-      const nameTop = y;
-      ops.push((c) => {
-        c.textAlign = "center";
-        c.fillStyle = SHOT.ink;
-        c.font = "600 42px " + SHOT.serif;
-        c.fillText("第" + hex.number + "卦 · " + hex.name, W / 2, nameTop + 42);
-        c.fillStyle = SHOT.soft;
-        c.font = "400 28px " + SHOT.serif;
-        c.fillText(hex.fullName, W / 2, nameTop + 42 + 42);
-      });
-      y += 42 + 42;
+      y = hintTop + (hintRows ? hintRows * 32 : 0);
     };
 
     // 問題
@@ -540,12 +569,13 @@
     y += 22;
     rule(y);
 
-    // 本卦
-    y += 30;
-    heading("本卦", "事情現狀");
-    hexBlock(cast.primary, cast.views);
-    readingBlock(primaryReadingLines);
-    y += 34;
+    // 本卦與之卦並排，輔助文字在卦名下。
+    y += 8;
+    hexPair(
+      { role: "本卦", note: "事情現狀", hex: cast.primary, views: cast.views, hint: primaryReadingText },
+      { role: "之卦", note: "發展與結果趨勢", hex: cast.result, views: cast.resultViews, hint: resultReadingText }
+    );
+    y += 28;
     rule(y);
 
     const kicker = (text) => {
@@ -710,15 +740,7 @@
       }
       y += 16;
     }
-    y += 30;
-    rule(y);
-
-    // 之卦
-    y += 30;
-    heading("之卦", "發展與結果趨勢");
-    hexBlock(cast.result, cast.resultViews);
-    readingBlock(resultReadingLines);
-    y += pad - 6;
+    y += pad;
 
     const H = Math.ceil(y);
     canvas.width = W * scale;
