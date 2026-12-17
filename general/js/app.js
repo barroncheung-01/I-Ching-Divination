@@ -124,19 +124,27 @@
     ]);
   }
 
-  function hexCard(hex, views, role, note) {
+  function hexCard(hex, views, role, note, hint) {
     const aria = role + "，" + note + "，" + hex.fullName;
-    const children = [
-      el("p", { class: "role", text: role }),
-      el("p", { class: "role-note", text: note }),
-      figure(views, aria),
+    const title = [
       el("h3", { class: "hex-name", text: "第" + hex.number + "卦 · " + hex.name }),
       el("p", { class: "full-name", text: hex.fullName }),
+      el("p", { class: "judgment", text: hex.judgment }),
     ];
-    if (hex.judgment.length <= 18) {
-      children.push(el("p", { class: "judgment", text: hex.judgment }));
-    }
-    return el("article", { class: "hex-card" }, children);
+    return el("article", { class: "hex-card" }, [
+      el("div", { class: "hex-head" }, [
+        el("p", { class: "role", text: role }),
+        el("p", { class: "role-note", text: note }),
+      ]),
+      figure(views, aria),
+      el("div", { class: "hex-title" }, title),
+      el("div", {
+        class: "hex-hint",
+        id: role === "本卦" ? "primary-reading" : "result-reading",
+      }, [
+        el("p", { class: "hex-hint-text", text: hint }),
+      ]),
+    ]);
   }
 
   function render(cast) {
@@ -154,8 +162,9 @@
         changed ? lineArticle(cast.result.fullName, changed, false) : null,
       ]),
     ]);
+    let verdict = null;
     if (j) {
-      const verdict = el("div", { class: "verdict verdict-" + j.kind, id: "verdict" }, [
+      verdict = el("div", { class: "verdict verdict-" + j.kind, id: "verdict" }, [
         el("p", { class: "verdict-k" }, [
           "判斷",
           el("span", { class: "verdict-basis", text: "依本卦變爻" }),
@@ -163,23 +172,15 @@
         el("p", { class: "verdict-main", text: j.verdict }),
       ]);
       if (j.trendText) verdict.append(el("p", { class: "verdict-trend", text: j.trendText }));
-      changingSection.append(verdict);
     }
 
     results.append(
       el("div", { class: "pair" }, [
-        hexCard(cast.primary, cast.views, "本卦", "事情現狀"),
-        hexCard(cast.result, cast.resultViews, "之卦", "發展與結果趨勢"),
+        hexCard(cast.primary, cast.views, "本卦", "事情現狀", "現狀：" + cast.primaryReading.primary.text),
+        hexCard(cast.result, cast.resultViews, "之卦", "發展與結果趨勢", "趨勢：" + cast.resultReading.result.text),
       ]),
       changingSection,
-      el("section", { class: "panel", id: "primary-reading" }, [
-        el("h2", { text: "本卦" }),
-        el("p", { class: "reading", text: "現狀：" + cast.primaryReading.primary.text }),
-      ]),
-      el("section", { class: "panel", id: "result-reading" }, [
-        el("h2", { text: "之卦" }),
-        el("p", { class: "reading", text: "趨勢：" + cast.resultReading.result.text }),
-      ]),
+      ...(verdict ? [verdict] : []),
       el("p", { class: "note", text: "僅供參照，仍須結合實際情況判斷。" }),
       shotBar(cast)
     );
@@ -195,6 +196,7 @@
     line: "#c1b097",
     red: "#a8261a",
     redSoft: "#eddcd8",
+    inkWash: "#e7e3de",
     barQuiet: "#a38068",
     moss: "#7e452e",
     serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
@@ -381,10 +383,14 @@
     }
   }
 
-  function drawFigure(ctx, views, cx, top) {
-    const barW = 190;
-    const barH = 18;
-    const gap = 14;
+  function drawFigure(ctx, views, cx, top, box) {
+    const barW = box ? box.barW : 190;
+    const barH = box ? box.barH : 18;
+    const gap = box ? box.gap : 14;
+    const labelSize = box ? box.labelSize : 24;
+    const markSize = box ? box.markSize : 30;
+    const labelGap = box ? box.labelGap : 18;
+    const markGap = box ? box.markGap : 30;
     const rowH = barH + gap;
     const left = cx - barW / 2;
     ctx.textBaseline = "middle";
@@ -392,9 +398,9 @@
       const mid = top + i * rowH + barH / 2;
       const color = view.changing ? SHOT.red : SHOT.ink;
       ctx.fillStyle = view.changing ? SHOT.red : SHOT.soft;
-      ctx.font = "400 24px " + SHOT.serif;
+      ctx.font = "400 " + labelSize + "px " + SHOT.serif;
       ctx.textAlign = "right";
-      ctx.fillText(view.label, left - 18, mid);
+      ctx.fillText(view.label, left - labelGap, mid);
       ctx.fillStyle = color;
       if (view.yang) {
         ctx.fillRect(left, mid - barH / 2, barW, barH);
@@ -405,9 +411,9 @@
       }
       if (view.mark) {
         ctx.fillStyle = SHOT.red;
-        ctx.font = "400 30px " + SHOT.serif;
+        ctx.font = "400 " + markSize + "px " + SHOT.serif;
         ctx.textAlign = "center";
-        ctx.fillText(view.mark, left + barW + 30, mid + 1);
+        ctx.fillText(view.mark, left + barW + markGap, mid + 1);
       }
     });
     ctx.textBaseline = "alphabetic";
@@ -441,28 +447,24 @@
         resultVernacular: changed ? changed.vernacular : "",
       };
     });
-    ctx.font = "400 34px " + SHOT.serif;
+    ctx.font = "600 28px " + SHOT.serif;
     lineItems.forEach((item) => {
       item.lines = item.text ? wrapText(ctx, item.text, inner - 26) : [];
-      item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
       item.resultLines = item.resultText ? wrapText(ctx, item.resultText, inner - 26) : [];
     });
     ctx.font = "400 28px " + SHOT.serif;
     lineItems.forEach((item) => {
+      item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
       item.resultVernLines = item.resultVernacular ? wrapText(ctx, item.resultVernacular, inner - 26) : [];
     });
     const primaryReadingText = "現狀：" + cast.primaryReading.primary.text;
     const resultReadingText = "趨勢：" + cast.resultReading.result.text;
-    ctx.font = "400 28px " + SHOT.serif;
-    const primaryReadingLines = wrapText(ctx, primaryReadingText, inner);
-    const resultReadingLines = wrapText(ctx, resultReadingText, inner);
     const judgment = cast.judgment;
     ctx.font = "600 31px " + SHOT.serif;
     const verdictLines = judgment ? wrapText(ctx, judgment.verdict, inner - 28) : [];
     ctx.font = "400 27px " + SHOT.serif;
     const trendLines = judgment && judgment.trendText ? wrapText(ctx, judgment.trendText, inner - 28) : [];
 
-    const figH = 6 * 32 - 14;
     let y = 0;
     const ops = [];
     const rule = (yy, color, width) => ops.push((c) => {
@@ -490,37 +492,95 @@
       });
       y += 32;
     };
-    const readingBlock = (lines) => {
-      y += 22;
-      lines.forEach((line) => {
-        const lt = y;
-        ops.push((c) => {
-          c.textAlign = "left";
-          c.fillStyle = SHOT.ink;
-          c.font = "400 28px " + SHOT.serif;
-          c.fillText(line, pad, lt + 28);
-        });
-        y += 42;
+    /* 本卦與之卦同一水平。卦辭用正文色，其下輔助句較小較淡，以虛線分開。 */
+    const hexPair = (left, right) => {
+      const gapX = 28;
+      const colW = (inner - gapX) / 2;
+      const box = { barW: 158, barH: 16, gap: 11, labelSize: 22, markSize: 26, labelGap: 10, markGap: 14 };
+      const figH = 6 * (box.barH + box.gap) - box.gap;
+      const cols = [left, right];
+      const textW = colW - 16;
+      cols.forEach((col) => {
+        ctx.font = "400 22px " + SHOT.serif;
+        col.noteLines = wrapText(ctx, col.note, textW);
+        ctx.font = "600 30px " + SHOT.serif;
+        col.nameLines = wrapText(ctx, "第" + col.hex.number + "卦 · " + col.hex.name, textW);
+        ctx.font = "400 22px " + SHOT.serif;
+        col.judgeLines = col.hex.judgment ? wrapText(ctx, col.hex.judgment, textW) : [];
+        ctx.font = "400 20px " + SHOT.serif;
+        col.hintLines = col.hint ? wrapText(ctx, col.hint, textW) : [];
       });
-    };
-    const hexBlock = (hex, views) => {
+      const noteRows = Math.max(left.noteLines.length, right.noteLines.length);
       y += 26;
-      const top = y;
-      ops.push((c) => {
-        drawFigure(c, views, W / 2, top);
+      const roleTop = y;
+      const noteTop = roleTop + 40;
+      const figTop = noteTop + noteRows * 30 + 12;
+      const nameTop = figTop + figH + 20;
+      cols.forEach((col) => {
+        let cursor = nameTop;
+        col.nameBase = cursor;
+        cursor += col.nameLines.length * 40;
+        col.fullBase = cursor;
+        cursor += 36;
+        col.judgeBase = cursor;
+        cursor += col.judgeLines.length * 32;
+        if (col.hintLines.length) {
+          cursor += 14;
+          col.hintRule = cursor;
+          cursor += 16;
+          col.hintBase = cursor;
+          cursor += col.hintLines.length * 30;
+        }
+        col.bottom = cursor;
       });
-      y += figH + 30;
-      const nameTop = y;
+      const centers = [pad + colW / 2, pad + colW + gapX + colW / 2];
       ops.push((c) => {
-        c.textAlign = "center";
-        c.fillStyle = SHOT.ink;
-        c.font = "600 42px " + SHOT.serif;
-        c.fillText("第" + hex.number + "卦 · " + hex.name, W / 2, nameTop + 42);
-        c.fillStyle = SHOT.soft;
-        c.font = "400 28px " + SHOT.serif;
-        c.fillText(hex.fullName, W / 2, nameTop + 42 + 42);
+        cols.forEach((col, i) => {
+          const cx = centers[i];
+          c.textAlign = "center";
+          c.textBaseline = "alphabetic";
+          c.fillStyle = SHOT.moss;
+          c.font = "600 30px " + SHOT.serif;
+          c.fillText(col.role, cx, roleTop + 30);
+          c.fillStyle = SHOT.soft;
+          c.font = "400 22px " + SHOT.serif;
+          col.noteLines.forEach((line, li) => {
+            c.fillText(line, cx, noteTop + 22 + li * 30);
+          });
+          drawFigure(c, col.views, cx, figTop, box);
+          c.textAlign = "center";
+          c.fillStyle = SHOT.ink;
+          c.font = "600 30px " + SHOT.serif;
+          col.nameLines.forEach((line, li) => {
+            c.fillText(line, cx, col.nameBase + 30 + li * 40);
+          });
+          c.fillStyle = SHOT.soft;
+          c.font = "400 24px " + SHOT.serif;
+          c.fillText(col.hex.fullName, cx, col.fullBase + 24);
+          c.fillStyle = SHOT.ink;
+          c.font = "400 22px " + SHOT.serif;
+          col.judgeLines.forEach((line, li) => {
+            c.fillText(line, cx, col.judgeBase + 22 + li * 32);
+          });
+          if (!col.hintLines.length) return;
+          c.save();
+          c.strokeStyle = SHOT.line;
+          c.lineWidth = 1.5;
+          c.setLineDash([3, 4]);
+          c.beginPath();
+          c.moveTo(cx - textW / 2, col.hintRule);
+          c.lineTo(cx + textW / 2, col.hintRule);
+          c.stroke();
+          c.restore();
+          c.textAlign = "center";
+          c.fillStyle = SHOT.soft;
+          c.font = "400 20px " + SHOT.serif;
+          col.hintLines.forEach((line, li) => {
+            c.fillText(line, cx, col.hintBase + 20 + li * 30);
+          });
+        });
       });
-      y += 42 + 42;
+      y = Math.max(left.bottom, right.bottom);
     };
 
     // 問題
@@ -540,12 +600,13 @@
     y += 22;
     rule(y);
 
-    // 本卦
-    y += 30;
-    heading("本卦", "事情現狀");
-    hexBlock(cast.primary, cast.views);
-    readingBlock(primaryReadingLines);
-    y += 34;
+    // 本卦與之卦並排，輔助文字在卦名下。
+    y += 8;
+    hexPair(
+      { role: "本卦", note: "事情現狀", hex: cast.primary, views: cast.views, hint: primaryReadingText },
+      { role: "之卦", note: "發展與結果趨勢", hex: cast.result, views: cast.resultViews, hint: resultReadingText }
+    );
+    y += 28;
     rule(y);
 
     const kicker = (text) => {
@@ -574,8 +635,8 @@
         parts.forEach((part, i) => {
           if (i) x += gap;
           c.fillStyle = part.mark ? (primary ? SHOT.red : SHOT.ink) : SHOT.soft;
-          c.font = (part.mark ? "600 36px " : "400 28px ") + SHOT.serif;
-          c.fillText(part.text, x, top + 36);
+          c.font = (part.mark ? "600 28px " : "400 28px ") + SHOT.serif;
+          c.fillText(part.text, x, top + 28);
           x += c.measureText(part.text).width;
         });
       });
@@ -588,13 +649,13 @@
         const lt = y;
         ops.push((c) => {
           c.fillStyle = barColor;
-          c.fillRect(pad, lt + 6, 4, 34);
+          c.fillRect(pad, lt + 4, 4, 26);
           c.textAlign = "left";
           c.fillStyle = color;
-          c.font = "400 34px " + SHOT.serif;
-          c.fillText(line, pad + 26, lt + 33);
+          c.font = "600 28px " + SHOT.serif;
+          c.fillText(line, pad + 26, lt + 26);
         });
-        y += 48;
+        y += 40;
       });
     };
     const vernacularBlock = (lines) => {
@@ -645,14 +706,34 @@
       if (!item.resultLabel && !item.resultText) return;
       y += 22;
       rule(y, SHOT.soft, 3);
-      y += 26;
+      y += 22;
+      const resultWash = { top: y, bottom: y };
+      ops.push((c) => {
+        const h = resultWash.bottom - resultWash.top;
+        if (h <= 0) return;
+        const x = pad - 10;
+        const w = inner + 10;
+        const r = 16;
+        c.fillStyle = SHOT.inkWash;
+        c.beginPath();
+        c.moveTo(x + r, resultWash.top);
+        c.arcTo(x + w, resultWash.top, x + w, resultWash.top + h, r);
+        c.arcTo(x + w, resultWash.top + h, x, resultWash.top + h, r);
+        c.arcTo(x, resultWash.top + h, x, resultWash.top, r);
+        c.arcTo(x, resultWash.top, x + w, resultWash.top, r);
+        c.closePath();
+        c.fill();
+      });
+      y += 18;
       roleLine(false, cast.result.fullName, item.resultLabel);
       classicalLines(item.resultLines, SHOT.ink, SHOT.barQuiet);
       vernacularBlock(item.resultVernLines);
+      y += 16;
+      resultWash.bottom = y;
     });
-    // 判斷只依本卦變爻，放在兩段爻辭之後，不為之卦另作判斷。
+    // 判斷只依本卦變爻，放在變爻內容之外，與之卦隔開一段空隙。
     if (judgment) {
-      y += 24;
+      y += 56;
       const boxTop = y;
       const boxH = 18 + 30 + verdictLines.length * 46 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
       ops.push((c) => {
@@ -710,15 +791,7 @@
       }
       y += 16;
     }
-    y += 30;
-    rule(y);
-
-    // 之卦
-    y += 30;
-    heading("之卦", "發展與結果趨勢");
-    hexBlock(cast.result, cast.resultViews);
-    readingBlock(resultReadingLines);
-    y += pad - 6;
+    y += pad;
 
     const H = Math.ceil(y);
     canvas.width = W * scale;
