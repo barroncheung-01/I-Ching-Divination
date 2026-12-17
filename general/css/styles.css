@@ -244,7 +244,7 @@ h1 {
 .bar.broken {
   display: flex;
   justify-content: space-between;
-  background: var(--bar-quiet);
+  background: transparent;
 }
 .bar.broken i {
   display: block;
@@ -782,8 +782,8 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 .line-result .line-heading .line-mark,
 .line-result .quote.answer-quote { color: #1F4A38; }
 .bar,
-.bar.broken,
 .bar.broken i { background: #9BBFA6; }
+.bar.broken { background: transparent; }
 .yao.changing .bar:not(.broken),
 .yao.changing .bar.broken i { background: #1F4A38; }
 .yao.changing .bar.broken { background: transparent; }

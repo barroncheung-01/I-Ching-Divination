@@ -497,7 +497,7 @@
       ctx.textAlign = "right";
       ctx.fillText(view.label, left - labelGap, mid);
       ctx.fillStyle = color;
-      if (view.yang || !view.changing) {
+      if (view.yang) {
         ctx.fillRect(left, mid - barH / 2, barW, barH);
       } else {
         const seg = barW * 0.43;

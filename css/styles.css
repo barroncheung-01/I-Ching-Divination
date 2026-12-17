@@ -244,7 +244,7 @@ h1 {
 .bar.broken {
   display: flex;
   justify-content: space-between;
-  background: var(--bar-quiet);
+  background: transparent;
 }
 .bar.broken i {
   display: block;
