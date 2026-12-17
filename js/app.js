@@ -425,7 +425,7 @@
     const items = [];
 
     // Pass 1: lay out with a measuring context.
-    ctx.font = "600 34px " + SHOT.serif;
+    ctx.font = "600 30px " + SHOT.serif;
     const qLines = question ? wrapText(ctx, "「" + question + "」", inner) : ["（未填所問）"];
 
     const lineItems = cast.changing.slice(0, 1).map((item) => {
@@ -582,10 +582,10 @@
       ops.push((c) => {
         c.textAlign = "left";
         c.fillStyle = question ? SHOT.ink : SHOT.soft;
-        c.font = "600 34px " + SHOT.serif;
-        c.fillText(line, pad, top + 34);
+        c.font = "600 30px " + SHOT.serif;
+        c.fillText(line, pad, top + 30);
       });
-      y += 52;
+      y += 46;
     });
     y += 22;
     rule(y);
