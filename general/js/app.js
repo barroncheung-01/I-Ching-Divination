@@ -190,15 +190,15 @@
   /* ---------- 一鍵截圖 ---------- */
 
   const SHOT = {
-    paper: "#f6f5f2",
-    ink: "#5c422b",
-    soft: "#7e452e",
-    line: "#c1b097",
-    red: "#a8261a",
-    redSoft: "#eddcd8",
-    inkWash: "#e7e3de",
-    barQuiet: "#a38068",
-    moss: "#7e452e",
+    paper: "#F8F6F2",
+    ink: "#202221",
+    soft: "#5a3a33",
+    pos: "#6b4a3e",
+    line: "#DCC79C",
+    red: "#AB381B",
+    /* 變爻本卦、之卦同一近白，不再分淡酒紅與淡米灰。 */
+    wash: "#F8F6F2",
+    moss: "#661E2A",
     serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
   };
 
@@ -397,7 +397,7 @@
     views.forEach((view, i) => {
       const mid = top + i * rowH + barH / 2;
       const color = view.changing ? SHOT.red : SHOT.ink;
-      ctx.fillStyle = view.changing ? SHOT.red : SHOT.soft;
+      ctx.fillStyle = view.changing ? SHOT.red : SHOT.pos;
       ctx.font = "400 " + labelSize + "px " + SHOT.serif;
       ctx.textAlign = "right";
       ctx.fillText(view.label, left - labelGap, mid);
@@ -687,7 +687,7 @@
         const x = pad - 10;
         const w = inner + 10;
         const r = 16;
-        c.fillStyle = SHOT.redSoft;
+        c.fillStyle = SHOT.wash;
         c.beginPath();
         c.moveTo(x + r, wash.top);
         c.arcTo(x + w, wash.top, x + w, wash.top + h, r);
@@ -705,7 +705,7 @@
       wash.bottom = y;
       if (!item.resultLabel && !item.resultText) return;
       y += 22;
-      rule(y, SHOT.soft, 3);
+      rule(y, SHOT.moss, 3);
       y += 22;
       const resultWash = { top: y, bottom: y };
       ops.push((c) => {
@@ -714,7 +714,7 @@
         const x = pad - 10;
         const w = inner + 10;
         const r = 16;
-        c.fillStyle = SHOT.inkWash;
+        c.fillStyle = SHOT.wash;
         c.beginPath();
         c.moveTo(x + r, resultWash.top);
         c.arcTo(x + w, resultWash.top, x + w, resultWash.top + h, r);
@@ -726,7 +726,7 @@
       });
       y += 18;
       roleLine(false, cast.result.fullName, item.resultLabel);
-      classicalLines(item.resultLines, SHOT.ink, SHOT.barQuiet);
+      classicalLines(item.resultLines, SHOT.ink, SHOT.ink);
       vernacularBlock(item.resultVernLines);
       y += 16;
       resultWash.bottom = y;
@@ -737,12 +737,13 @@
       const boxTop = y;
       const boxH = 18 + 30 + verdictLines.length * 46 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
       ops.push((c) => {
-        c.fillStyle = "#efece5";
+        c.fillStyle = SHOT.wash;
         c.strokeStyle = SHOT.line;
         c.lineWidth = 1.5;
         const r = 14;
         const x = pad;
         const w = inner;
+        const bar = 8;
         c.beginPath();
         c.moveTo(x + r, boxTop);
         c.arcTo(x + w, boxTop, x + w, boxTop + boxH, r);
@@ -751,7 +752,24 @@
         c.arcTo(x, boxTop, x + w, boxTop, r);
         c.closePath();
         c.fill();
+        c.save();
+        c.clip();
+        c.fillStyle = SHOT.moss;
+        c.fillRect(x - 3, boxTop - 3, bar + 3, boxH + 6);
+        c.restore();
+        c.save();
+        c.beginPath();
+        c.rect(x + bar - 1, boxTop - 4, w - bar + 8, boxH + 8);
+        c.clip();
+        c.beginPath();
+        c.moveTo(x + r, boxTop);
+        c.arcTo(x + w, boxTop, x + w, boxTop + boxH, r);
+        c.arcTo(x + w, boxTop + boxH, x, boxTop + boxH, r);
+        c.arcTo(x, boxTop + boxH, x, boxTop, r);
+        c.arcTo(x, boxTop, x + w, boxTop, r);
+        c.closePath();
         c.stroke();
+        c.restore();
       });
       y += 18;
       const kt = y;
