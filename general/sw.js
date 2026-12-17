@@ -2,7 +2,7 @@
    subdirectory host still works. Bump CACHE when the precache list changes;
    online loads also refresh cached files, and activation drops older caches
    that belong to this app. */
-const CACHE = "iching-general-verdict-v22";
+const CACHE = "iching-general-verdict-v23";
 const CACHE_PREFIX = "iching-general-verdict-";
 
 const RELATIVE = [
