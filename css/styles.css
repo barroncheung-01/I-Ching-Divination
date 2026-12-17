@@ -273,15 +273,8 @@ h1 {
   padding-top: 0.45rem;
   border-top: 1px dashed var(--line);
 }
-.hex-hint-k {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  line-height: 1.4;
-}
 .hex-hint-text {
-  margin: 0.15rem 0 0;
+  margin: 0;
   color: var(--ink-soft);
   font-size: 0.92rem;
   line-height: 1.5;
@@ -692,7 +685,6 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   .pair .full-name,
   .pair .judgment,
   .pair .hex-hint,
-  .pair .hex-hint-k,
   .pair .hex-hint-text { text-align: center; }
   .pair .role { font-size: 0.92rem; }
   .pair .role-note {
@@ -720,7 +712,6 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
     overflow-wrap: anywhere;
   }
   .pair .hex-hint { margin-top: 0.4rem; padding-top: 0.35rem; }
-  .pair .hex-hint-k { font-size: 0.66rem; letter-spacing: 0.12em; }
   .pair .hex-hint-text {
     font-size: 0.75rem;
     line-height: 1.45;
@@ -732,9 +723,9 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 @media (max-width: 839px) {
   .panel.answer h2 { font-size: 1.16rem; }
   .panel.answer h2 .role-note { font-size: 0.84rem; }
-  .panel.answer .quote.answer-quote { font-size: 1.18rem; }
-  .panel.answer .line-heading .line-k { font-size: 0.92rem; }
-  .panel.answer .line-heading .line-mark { font-size: 1.14rem; }
+  .panel.answer .line-heading .line-k,
+  .panel.answer .line-heading .line-mark { font-size: 0.92rem; }
+  .panel.answer .quote.answer-quote,
   .panel.answer .vernacular { font-size: 0.94rem; }
   .panel.answer .line-result .vernacular { font-size: 0.9rem; }
   .panel.answer .verdict-main { font-size: 1.04rem; }

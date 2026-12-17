@@ -142,7 +142,6 @@
         class: "hex-hint",
         id: role === "本卦" ? "primary-reading" : "result-reading",
       }, [
-        el("p", { class: "hex-hint-k", text: "輔助推斷" }),
         el("p", { class: "hex-hint-text", text: hint }),
       ]),
     ]);
@@ -446,14 +445,14 @@
         resultVernacular: changed ? changed.vernacular : "",
       };
     });
-    ctx.font = "400 34px " + SHOT.serif;
+    ctx.font = "600 28px " + SHOT.serif;
     lineItems.forEach((item) => {
       item.lines = item.text ? wrapText(ctx, item.text, inner - 26) : [];
-      item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
       item.resultLines = item.resultText ? wrapText(ctx, item.resultText, inner - 26) : [];
     });
     ctx.font = "400 28px " + SHOT.serif;
     lineItems.forEach((item) => {
+      item.vernLines = item.vernacular ? wrapText(ctx, item.vernacular, inner - 26) : [];
       item.resultVernLines = item.resultVernacular ? wrapText(ctx, item.resultVernacular, inner - 26) : [];
     });
     const primaryReadingText = "現狀：" + cast.primaryReading.primary.text;
@@ -491,7 +490,7 @@
       });
       y += 32;
     };
-    /* 本卦與之卦同一水平。卦辭用正文色，輔助推斷用較小較淡的字，並加小標。 */
+    /* 本卦與之卦同一水平。卦辭用正文色，其下輔助句較小較淡，以虛線分開。 */
     const hexPair = (left, right) => {
       const gapX = 28;
       const colW = (inner - gapX) / 2;
@@ -524,9 +523,9 @@
         col.judgeBase = cursor;
         cursor += col.judgeLines.length * 32;
         if (col.hintLines.length) {
+          cursor += 14;
+          col.hintRule = cursor;
           cursor += 16;
-          col.hintLabelBase = cursor;
-          cursor += 26;
           col.hintBase = cursor;
           cursor += col.hintLines.length * 30;
         }
@@ -562,9 +561,17 @@
             c.fillText(line, cx, col.judgeBase + 22 + li * 32);
           });
           if (!col.hintLines.length) return;
+          c.save();
+          c.strokeStyle = SHOT.line;
+          c.lineWidth = 1.5;
+          c.setLineDash([3, 4]);
+          c.beginPath();
+          c.moveTo(cx - textW / 2, col.hintRule);
+          c.lineTo(cx + textW / 2, col.hintRule);
+          c.stroke();
+          c.restore();
+          c.textAlign = "center";
           c.fillStyle = SHOT.soft;
-          c.font = "400 16px " + SHOT.serif;
-          c.fillText("輔助推斷", cx, col.hintLabelBase + 16);
           c.font = "400 20px " + SHOT.serif;
           col.hintLines.forEach((line, li) => {
             c.fillText(line, cx, col.hintBase + 20 + li * 30);
@@ -626,8 +633,8 @@
         parts.forEach((part, i) => {
           if (i) x += gap;
           c.fillStyle = part.mark ? (primary ? SHOT.red : SHOT.ink) : SHOT.soft;
-          c.font = (part.mark ? "600 36px " : "400 28px ") + SHOT.serif;
-          c.fillText(part.text, x, top + 36);
+          c.font = (part.mark ? "600 28px " : "400 28px ") + SHOT.serif;
+          c.fillText(part.text, x, top + 28);
           x += c.measureText(part.text).width;
         });
       });
@@ -640,13 +647,13 @@
         const lt = y;
         ops.push((c) => {
           c.fillStyle = barColor;
-          c.fillRect(pad, lt + 6, 4, 34);
+          c.fillRect(pad, lt + 4, 4, 26);
           c.textAlign = "left";
           c.fillStyle = color;
-          c.font = "400 34px " + SHOT.serif;
-          c.fillText(line, pad + 26, lt + 33);
+          c.font = "600 28px " + SHOT.serif;
+          c.fillText(line, pad + 26, lt + 26);
         });
-        y += 48;
+        y += 40;
       });
     };
     const vernacularBlock = (lines) => {
