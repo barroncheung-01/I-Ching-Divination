@@ -191,6 +191,9 @@
     inkWash: "#e5e2dd",
     barQuiet: "#a49b8f",
     moss: "#2c4a43",
+    verdictFill: "#e4ebe6",
+    verdictBorder: "#b7c7c0",
+    verdictAccent: "#2c4a43",
     serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
   };
 
@@ -727,21 +730,38 @@
       const boxTop = y;
       const boxH = 18 + 30 + verdictLines.length * 46 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
       ops.push((c) => {
-        c.fillStyle = "#f3eee3";
-        c.strokeStyle = SHOT.line;
-        c.lineWidth = 1.5;
         const r = 14;
         const x = pad;
         const w = inner;
-        c.beginPath();
-        c.moveTo(x + r, boxTop);
-        c.arcTo(x + w, boxTop, x + w, boxTop + boxH, r);
-        c.arcTo(x + w, boxTop + boxH, x, boxTop + boxH, r);
-        c.arcTo(x, boxTop + boxH, x, boxTop, r);
-        c.arcTo(x, boxTop, x + w, boxTop, r);
-        c.closePath();
+        /* Page rule is 4px on a phone card. This poster is about twice as wide. */
+        const accent = 8;
+        const lw = 2;
+        const trace = () => {
+          c.beginPath();
+          c.moveTo(x + r, boxTop);
+          c.arcTo(x + w, boxTop, x + w, boxTop + boxH, r);
+          c.arcTo(x + w, boxTop + boxH, x, boxTop + boxH, r);
+          c.arcTo(x, boxTop + boxH, x, boxTop, r);
+          c.arcTo(x, boxTop, x + w, boxTop, r);
+          c.closePath();
+        };
+        trace();
+        c.fillStyle = SHOT.verdictFill;
         c.fill();
+        c.strokeStyle = SHOT.verdictBorder;
+        c.lineWidth = lw;
         c.stroke();
+        c.save();
+        c.beginPath();
+        c.rect(x - lw, boxTop - lw, accent + lw, boxH + lw * 2);
+        c.clip();
+        trace();
+        c.fillStyle = SHOT.verdictAccent;
+        c.fill();
+        c.strokeStyle = SHOT.verdictAccent;
+        c.lineWidth = lw;
+        c.stroke();
+        c.restore();
       });
       y += 18;
       const kt = y;
