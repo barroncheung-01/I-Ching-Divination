@@ -588,10 +588,22 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   border-radius: 12px;
 }
 .line-result .quote { border-left-color: color-mix(in srgb, var(--ink-soft) 45%, var(--line)); }
-/* Stronger than .line-pair .line-block, which clears the shared top border. */
+/* Stronger than .line-pair .line-block, which clears the shared top border.
+   The rule sits in the gap; the panel itself matches the primary block. */
 .line-pair .line-result {
-  margin-top: 1.15rem;
-  padding-top: 1.1rem;
+  position: relative;
+  margin: 1.15rem -0.45rem 0;
+  padding: 0.7rem 0.45rem 0.8rem;
+  background: color-mix(in srgb, var(--ink) 10%, var(--paper-2));
+  border-radius: 12px;
+  border-top: 0;
+}
+.line-pair .line-result::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.58rem;
   border-top: 2px solid var(--ink-soft);
 }
 .line-result .vernacular { font-size: 0.98rem; }

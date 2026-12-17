@@ -196,6 +196,7 @@
     line: "#c1b097",
     red: "#a8261a",
     redSoft: "#eddcd8",
+    inkWash: "#e7e3de",
     barQuiet: "#a38068",
     moss: "#7e452e",
     serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
@@ -705,10 +706,30 @@
       if (!item.resultLabel && !item.resultText) return;
       y += 22;
       rule(y, SHOT.soft, 3);
-      y += 26;
+      y += 22;
+      const resultWash = { top: y, bottom: y };
+      ops.push((c) => {
+        const h = resultWash.bottom - resultWash.top;
+        if (h <= 0) return;
+        const x = pad - 10;
+        const w = inner + 10;
+        const r = 16;
+        c.fillStyle = SHOT.inkWash;
+        c.beginPath();
+        c.moveTo(x + r, resultWash.top);
+        c.arcTo(x + w, resultWash.top, x + w, resultWash.top + h, r);
+        c.arcTo(x + w, resultWash.top + h, x, resultWash.top + h, r);
+        c.arcTo(x, resultWash.top + h, x, resultWash.top, r);
+        c.arcTo(x, resultWash.top, x + w, resultWash.top, r);
+        c.closePath();
+        c.fill();
+      });
+      y += 18;
       roleLine(false, cast.result.fullName, item.resultLabel);
       classicalLines(item.resultLines, SHOT.ink, SHOT.barQuiet);
       vernacularBlock(item.resultVernLines);
+      y += 16;
+      resultWash.bottom = y;
     });
     // 判斷只依本卦變爻，放在變爻內容之外，與之卦隔開一段空隙。
     if (judgment) {
