@@ -156,6 +156,16 @@
     ]);
   }
 
+  const CHANGE_WEIGHTS = [
+    "本卦變爻（70%，定性）：當下吉凶與行事主調。",
+    "之卦象爻（30%，定勢）：後續格局、長遠演變與潛在風險。",
+  ];
+  const BALANCE_NOTES = [
+    "(a) 兩者字面吉凶看似衝突時，仍以本卦變爻為主。",
+    "(b) 本卦吉、之卦帶險：事情可做大方向對，但後續或有代價，須提防細節。",
+    "(c) 本卦凶、之卦見吉：當下不宜強行，先避開眼前阻滯或調整做法，長遠才有機會轉化。",
+  ];
+
   function render(cast) {
     results.hidden = false;
     results.replaceChildren();
@@ -166,6 +176,7 @@
 
     const changingSection = el("section", { class: "panel answer", id: "lines" }, [
       el("h2", {}, ["變爻", el("span", { class: "role-note", text: "關鍵轉折 · 最重要的答案" })]),
+      el("div", { class: "change-weights" }, CHANGE_WEIGHTS.map((text) => el("p", { text }))),
       el("div", { class: "line-pair" }, [
         lineArticle(cast.primary.fullName, line, true),
         changed ? lineArticle(cast.result.fullName, changed, false) : null,
@@ -180,7 +191,6 @@
         ]),
         el("p", { class: "verdict-main", text: j.verdict }),
       ]);
-      if (j.trendText) verdict.append(el("p", { class: "verdict-trend", text: j.trendText }));
     }
 
     results.append(
@@ -190,7 +200,7 @@
       ]),
       changingSection,
       ...(verdict ? [verdict] : []),
-      el("p", { class: "note", text: "僅供參照，仍須結合實際情況判斷。" }),
+      el("div", { class: "balance-notes" }, BALANCE_NOTES.map((text) => el("p", { text }))),
       shotBar(cast)
     );
     status.textContent = cast.primary.name + "之" + cast.result.name + "，變爻" + line.label + "。";
@@ -549,8 +559,6 @@
     const judgment = cast.judgment;
     ctx.font = "600 27px " + SHOT.serif;
     const verdictLines = judgment ? wrapText(ctx, judgment.verdict, inner - 28) : [];
-    ctx.font = "400 27px " + SHOT.serif;
-    const trendLines = judgment && judgment.trendText ? wrapText(ctx, judgment.trendText, inner - 28) : [];
 
     let y = 0;
     const ops = [];
@@ -830,7 +838,7 @@
     if (judgment) {
       y += 56;
       const boxTop = y;
-      const boxH = 18 + 30 + verdictLines.length * 40 + (trendLines.length ? 10 + trendLines.length * 40 : 0) + 16;
+      const boxH = 18 + 30 + verdictLines.length * 40 + 16;
       ops.push((c) => {
         c.fillStyle = SHOT.verdictBg;
         c.strokeStyle = SHOT.line;
@@ -878,19 +886,6 @@
         });
         y += 40;
       });
-      if (trendLines.length) {
-        y += 10;
-        trendLines.forEach((line) => {
-          const lt = y;
-          ops.push((c) => {
-            c.textAlign = "left";
-            c.fillStyle = SHOT.soft;
-            c.font = "400 27px " + SHOT.serif;
-            c.fillText(line, pad + 22, lt + 29);
-          });
-          y += 40;
-        });
-      }
       y += 16;
     }
     y += pad;
