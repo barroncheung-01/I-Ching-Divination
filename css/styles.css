@@ -782,7 +782,7 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   .verdict-trend { font-size: 0.92rem; }
 }
 
-/* Approved: thin box borders, 朱砂紅本卦 / 深褐之卦, 12px buttons, WhatsApp. */
+/* Approved: thin box borders, 朱砂紅本卦 / 深褐之卦, 12px buttons. */
 .verdict {
   border-left-width: 1px;
   border-left-color: var(--line);
@@ -844,17 +844,4 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
 .shot-btn {
   width: 100%;
   max-width: none;
-}
-.shot-btn.shot-share-whatsapp {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  letter-spacing: 0;
-  text-indent: 0;
-}
-.shot-share-whatsapp .wa-logo {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
 }

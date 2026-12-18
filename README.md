@@ -2,7 +2,7 @@
 
 A static I Ching page for one fixed question, after a herbal prescription has been written:
 
-「這個處方是否適合病人服用？會否對他健康有助？」
+「這個處方是否適合病人服用並對健康有助？」
 
 No server and no login. The page is Traditional Chinese.
 
