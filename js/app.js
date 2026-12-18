@@ -181,7 +181,7 @@
     status.textContent = cast.primary.name + "之" + cast.result.name + "，變爻" + line.label + "。";
   }
 
-  /* ---------- 一鍵截圖 ---------- */
+  /* ---------- 結果圖片與文字 ---------- */
 
   const SHOT = {
     paper: "#FFFCF6",
@@ -202,8 +202,9 @@
     serif: '"Noto Serif TC", "Songti TC", "PMingLiU", serif',
   };
 
-  /* The image is drawn ahead of time, so the tap can open the share sheet
-     directly (iPhone only allows sharing straight from a tap). */
+  /* Drawn ahead of time so 分享圖片 can open the share sheet from the tap
+     (some phones only allow sharing straight from a tap).
+     下載圖片 always opens the preview and never shares. */
   let shotReady = null; // { cast, question, blob }
 
   function prepareShot(cast) {
@@ -225,44 +226,24 @@
     return entry.pending;
   }
 
-  function whatsAppIcon() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "wa-logo");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("fill", "currentColor");
-    path.setAttribute("d", "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.589 5.945L0 24l6.335-1.652a11.882 11.882 0 0 0 5.71 1.454h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z");
-    svg.append(path);
-    return svg;
-  }
-
-  function whatsAppButton() {
-    return el("button", { class: "shot-btn shot-share-whatsapp", type: "button" }, [
-      whatsAppIcon(),
-      el("span", { text: "WhatsApp" }),
-    ]);
-  }
-
-  /* Same PNG as 拷貝圖片, image only. File share opens the system sheet; otherwise download and open WhatsApp. */
-  function shareShotToWhatsApp(cast, note) {
+  /* Same PNG as 拷貝圖片, image only. The system sheet shares the file; otherwise the picture is downloaded. */
+  function shareShotImage(cast, note) {
     const question = currentQuestion();
     const ready = shotReady && shotReady.cast === cast && shotReady.question === question && shotReady.blob;
     if (ready) {
-      sendPngToWhatsApp(shotReady.blob, note);
+      sendShotImage(shotReady.blob, note);
       return;
     }
     note.textContent = "正在產生圖片…";
     prepareShot(cast).then((blob) => {
-      sendPngToWhatsApp(blob, note);
+      sendShotImage(blob, note);
     }).catch((err) => {
       console.error(err);
       note.textContent = "圖片未能產生，請再試一次。";
     });
   }
 
-  function sendPngToWhatsApp(blob, note) {
+  function sendShotImage(blob, note) {
     const file = new File([blob], shotFileName(), { type: "image/png" });
     const payload = { files: [file] };
     let canShare = false;
@@ -272,7 +253,7 @@
       canShare = false;
     }
     if (!canShare) {
-      fallbackWhatsApp(blob, note);
+      fallbackShareDownload(blob, note);
       return;
     }
     navigator.share(payload).then(() => {
@@ -283,11 +264,11 @@
         return;
       }
       console.error(err);
-      fallbackWhatsApp(blob, note);
+      fallbackShareDownload(blob, note);
     });
   }
 
-  function fallbackWhatsApp(blob, note) {
+  function fallbackShareDownload(blob, note) {
     const png = blob && blob.type === "image/png" ? blob : new Blob([blob], { type: "image/png" });
     const url = URL.createObjectURL(png);
     const link = document.createElement("a");
@@ -297,22 +278,14 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    let opened = null;
-    try {
-      opened = window.open("https://wa.me/", "_blank", "noopener");
-    } catch (err) {
-      opened = null;
-    }
-    note.textContent = opened
-      ? "已下載圖片，請在 WhatsApp 選擇這張圖片傳送。"
-      : "已下載圖片。請開啟 WhatsApp，選擇這張圖片傳送。";
+    note.textContent = "已下載圖片，請選擇這張圖片傳送。";
   }
 
   function shotBar(cast) {
-    const button = el("button", { class: "shot-btn", type: "button", text: "一鍵截圖" });
+    const button = el("button", { class: "shot-btn", type: "button", text: "下載圖片" });
     const copyButton = el("button", { class: "shot-btn shot-copy-direct", type: "button", text: "拷貝圖片" });
-    const waButton = whatsAppButton();
-    const questionButton = el("button", { class: "shot-btn shot-copy-question", type: "button", text: "拷貝提問" });
+    const shareButton = el("button", { class: "shot-btn", type: "button", text: "分享圖片" });
+    const textButton = el("button", { class: "shot-btn shot-copy-question", type: "button", text: "拷貝文字" });
     const note = el("p", { class: "shot-status", role: "status" });
     prepareShot(cast).catch((err) => console.error(err));
     button.addEventListener("click", () => {
@@ -336,14 +309,14 @@
     copyButton.addEventListener("click", () => {
       copyDirectShot(cast, note);
     });
-    waButton.addEventListener("click", () => {
-      shareShotToWhatsApp(cast, note);
+    shareButton.addEventListener("click", () => {
+      shareShotImage(cast, note);
     });
-    questionButton.addEventListener("click", () => {
-      copyQuestionText(note);
+    textButton.addEventListener("click", () => {
+      copyReadingText(cast, note);
     });
     return el("div", { class: "shot-bar" }, [
-      el("div", { class: "shot-row" }, [button, copyButton, waButton, questionButton]),
+      el("div", { class: "shot-row" }, [button, copyButton, shareButton, textButton]),
       note,
     ]);
   }
@@ -368,14 +341,25 @@
     }
   }
 
-  function copyQuestionText(note) {
-    const text = currentQuestion();
-    if (!text) {
+  function copyReadingText(cast, note) {
+    const question = currentQuestion();
+    if (!question) {
       note.textContent = "尚未填寫提問。";
       return;
     }
+    const line = cast.changing && cast.changing[0];
+    const changed = line ? changedLine(cast, line) : null;
+    if (!line || !changed || !line.label || !line.classical || !changed.label || !changed.classical) {
+      note.textContent = "未能拷貝文字。";
+      return;
+    }
+    const text = [
+      "占問：" + question,
+      "本卦：" + cast.primary.fullName + " " + line.label + " — " + line.classical,
+      "之卦：" + cast.result.fullName + " " + changed.label + " — " + changed.classical,
+    ].join("\n");
     if (!plainTextSupported()) {
-      note.textContent = "此瀏覽器未能拷貝提問。";
+      note.textContent = "此瀏覽器未能拷貝文字。";
       return;
     }
     let pending;
@@ -383,14 +367,14 @@
       pending = writePlainText(text);
     } catch (err) {
       console.error(err);
-      note.textContent = "此瀏覽器未能拷貝提問。";
+      note.textContent = "此瀏覽器未能拷貝文字。";
       return;
     }
     pending.then(() => {
-      note.textContent = "已拷貝提問";
+      note.textContent = "已拷貝文字";
     }).catch((err) => {
       console.error(err);
-      note.textContent = "未能拷貝提問。";
+      note.textContent = "未能拷貝文字。";
     });
   }
 
@@ -1021,26 +1005,6 @@
   }
 
   async function deliverShot(blob, note) {
-    const file = new File([blob], shotFileName(), { type: "image/png" });
-    let canShare = false;
-    try {
-      canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
-    } catch (err) {
-      canShare = false;
-    }
-    if (canShare) {
-      try {
-        await navigator.share({ files: [file], title: "起卦" });
-        note.textContent = "";
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") {
-          note.textContent = "";
-          return;
-        }
-        /* share failed: fall back to showing the image */
-      }
-    }
     showShotFallback(blob);
     note.textContent = "";
   }
