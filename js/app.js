@@ -363,11 +363,15 @@
       note.textContent = "未能拷貝文字。";
       return;
     }
-    const lines = [
-      "本卦：" + cast.primary.fullName + " " + line.label + " — " + line.classical,
-      "之卦：" + cast.result.fullName + " " + changed.label + " — " + changed.classical,
-    ];
-    if (question) lines.unshift("占問：" + question);
+    // WhatsApp bolds a line wrapped in asterisks. The rule is only there to
+    // separate 占問 from the hexagram lines, so an empty question omits both.
+    const lines = [];
+    if (question) {
+      lines.push("*占問：" + question + "*");
+      lines.push("————————————");
+    }
+    lines.push("本卦：" + cast.primary.fullName + " " + line.label + " — " + line.classical);
+    lines.push("之卦：" + cast.result.fullName + " " + changed.label + " — " + changed.classical);
     const text = lines.join("\n");
     if (!plainTextSupported()) {
       note.textContent = "此瀏覽器未能拷貝文字。";
