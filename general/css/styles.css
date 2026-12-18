@@ -855,3 +855,28 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   width: 100%;
   max-width: none;
 }
+
+/* 變爻標題下的比重說明，以及判斷格下的 (a)(b)(c)。只出現在頁面，不進截圖。 */
+.panel.answer h2 { margin-bottom: 0.32rem; }
+.change-weights {
+  margin: 0 0 0.85rem;
+}
+.change-weights p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
+.balance-notes {
+  margin: 0.7rem 0 0;
+}
+.balance-notes p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 9.3px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: left;
+}
