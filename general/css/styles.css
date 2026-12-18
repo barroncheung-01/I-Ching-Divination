@@ -52,6 +52,9 @@ button, input, textarea { font-family: inherit; }
 .wrap {
   width: min(1080px, calc(100% - 2rem));
   margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   padding-bottom: 4rem;
 }
 
@@ -68,16 +71,27 @@ button, input, textarea { font-family: inherit; }
 
 h1 {
   margin: 0;
-  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-size: clamp(2.4rem, 4.8vw, 3.24rem);
   font-weight: 600;
   letter-spacing: 0.12em;
   line-height: 1.2;
 }
 
 .for-whom {
-  margin: 0.45rem 0 0;
+  margin: 0.7rem 0 0;
   color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.6;
 }
+
+/* 眉題、大標與卦標置中。「請安定心神…」維持靠左。
+   letter-spacing 在行末留下空隙，以同等 text-indent 補回，置中才不會偏左。 */
+.masthead .eyebrow,
+.masthead h1 {
+  text-align: center;
+}
+.masthead .eyebrow { text-indent: 0.18em; }
+.masthead h1 { text-indent: 0.12em; }
 
 .question-block {
   margin: 1.35rem 0 1.1rem;
@@ -395,6 +409,17 @@ table.coins {
   font-size: 0.88rem;
 }
 
+.copyright {
+  margin-top: auto;
+  padding-top: 2.5rem;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+  text-align: center;
+  line-height: 1.6;
+}
+
 @media (max-width: 420px) {
   .wrap { width: min(1080px, calc(100% - 1.25rem)); }
   .yao { grid-template-columns: 3.1em 7.6rem 1.4em; }
@@ -683,7 +708,7 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   display: block;
   width: 2.6rem;
   height: auto;
-  margin: 0 0 0.7rem;
+  margin: 0 auto 0.7rem;
   color: var(--moss);
 }
 
