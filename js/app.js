@@ -368,7 +368,7 @@
     const lines = [];
     if (question) {
       lines.push("*占問：" + question + "*");
-      lines.push("————————————");
+      lines.push("——————————————————");
     }
     lines.push("本卦：" + cast.primary.fullName + " " + line.label + " — " + line.classical);
     lines.push("之卦：" + cast.result.fullName + " " + changed.label + " — " + changed.classical);
