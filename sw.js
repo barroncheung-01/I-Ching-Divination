@@ -2,14 +2,14 @@
    subdirectory host still works. Bump CACHE when the precache list changes;
    online loads also refresh cached files, and activation drops older caches
    that belong to this app. Requests under ./general/ are left to that app. */
-const CACHE = "iching-prescription-v27";
+const CACHE = "iching-prescription-v28";
 const CACHE_PREFIX = "iching-prescription-";
 
 const RELATIVE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./css/styles.css?v=24",
+  "./css/styles.css?v=25",
   "./js/app.js?v=23",
   "./js/engine.js?v=6",
   "./js/iching-data.js?v=6",

@@ -52,6 +52,9 @@ button, input, textarea { font-family: inherit; }
 .wrap {
   width: min(1080px, calc(100% - 2rem));
   margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   padding-bottom: 4rem;
 }
 
@@ -78,6 +81,15 @@ h1 {
   margin: 0.45rem 0 0;
   color: var(--ink-soft);
 }
+
+/* 眉題與大標置中。標誌與「請安定心神…」維持靠左。
+   letter-spacing 在行末留下空隙，以同等 text-indent 補回，置中才不會偏左。 */
+.masthead .eyebrow,
+.masthead h1 {
+  text-align: center;
+}
+.masthead .eyebrow { text-indent: 0.18em; }
+.masthead h1 { text-indent: 0.12em; }
 
 .question-block {
   margin: 1.35rem 0 1.1rem;
@@ -393,6 +405,17 @@ table.coins {
   margin-top: 1.5rem;
   color: var(--ink-soft);
   font-size: 0.88rem;
+}
+
+.copyright {
+  margin-top: auto;
+  padding-top: 2.5rem;
+  color: var(--ink-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-indent: 0.06em;
+  text-align: center;
+  line-height: 1.6;
 }
 
 @media (max-width: 420px) {
