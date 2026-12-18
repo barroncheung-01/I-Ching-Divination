@@ -8,7 +8,8 @@
   const questionBox = document.getElementById("question");
 
   const QUESTION_KEY = "barron-iching-question-v1";
-  const DEFAULT_QUESTION = "這個處方是否適合病人服用？會否對他健康有助？";
+  const OLD_DEFAULT_QUESTION = "這個處方是否適合病人服用？會否對他健康有助？";
+  const DEFAULT_QUESTION = "這個處方是否適合病人服用並對健康有助？";
 
   function fitQuestion() {
     if (!questionBox) return;
@@ -21,10 +22,23 @@
     return questionBox ? questionBox.value.trim() : DEFAULT_QUESTION;
   }
 
+  // 拷貝文字 reads the box only. An empty box stays empty and is not replaced by the preset.
+  function questionForCopy() {
+    if (!questionBox) return "";
+    return questionBox.value.trim();
+  }
+
   if (questionBox) {
     try {
       const saved = localStorage.getItem(QUESTION_KEY);
-      questionBox.value = saved === null ? DEFAULT_QUESTION : saved;
+      if (saved === null || saved === OLD_DEFAULT_QUESTION) {
+        questionBox.value = DEFAULT_QUESTION;
+        if (saved === OLD_DEFAULT_QUESTION) {
+          localStorage.setItem(QUESTION_KEY, DEFAULT_QUESTION);
+        }
+      } else {
+        questionBox.value = saved;
+      }
     } catch (err) {
       questionBox.value = DEFAULT_QUESTION;
     }
@@ -204,7 +218,7 @@
 
   /* Drawn ahead of time so 分享圖片 can open the share sheet from the tap
      (some phones only allow sharing straight from a tap).
-     下載圖片 always opens the preview and never shares. */
+     預覽截圖 always opens the preview and never shares. */
   let shotReady = null; // { cast, question, blob }
 
   function prepareShot(cast) {
@@ -282,7 +296,7 @@
   }
 
   function shotBar(cast) {
-    const button = el("button", { class: "shot-btn", type: "button", text: "下載圖片" });
+    const button = el("button", { class: "shot-btn", type: "button", text: "預覽截圖" });
     const copyButton = el("button", { class: "shot-btn shot-copy-direct", type: "button", text: "拷貝圖片" });
     const shareButton = el("button", { class: "shot-btn", type: "button", text: "分享圖片" });
     const textButton = el("button", { class: "shot-btn shot-copy-question", type: "button", text: "拷貝文字" });
@@ -342,7 +356,7 @@
   }
 
   function copyReadingText(cast, note) {
-    const question = currentQuestion();
+    const question = questionForCopy();
     if (!question) {
       note.textContent = "尚未填寫提問。";
       return;

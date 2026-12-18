@@ -23,6 +23,13 @@
     return value === DEFAULT_QUESTION ? "" : value;
   }
 
+  // 拷貝文字 reads the box only. The untouched prompt is not a question.
+  function questionForCopy() {
+    if (!questionBox) return "";
+    const value = questionBox.value.trim();
+    return value === DEFAULT_QUESTION ? "" : value;
+  }
+
   function selectDefaultQuestion() {
     if (!questionBox || questionBox.value.trim() !== DEFAULT_QUESTION) return;
     try { questionBox.select(); } catch (err) { /* ignore */ }
@@ -212,7 +219,7 @@
 
   /* Drawn ahead of time so 分享圖片 can open the share sheet from the tap
      (some phones only allow sharing straight from a tap).
-     下載圖片 always opens the preview and never shares. */
+     預覽截圖 always opens the preview and never shares. */
   let shotReady = null; // { cast, question, blob }
 
   function prepareShot(cast) {
@@ -290,7 +297,7 @@
   }
 
   function shotBar(cast) {
-    const button = el("button", { class: "shot-btn", type: "button", text: "下載圖片" });
+    const button = el("button", { class: "shot-btn", type: "button", text: "預覽截圖" });
     const copyButton = el("button", { class: "shot-btn shot-copy-direct", type: "button", text: "拷貝圖片" });
     const shareButton = el("button", { class: "shot-btn", type: "button", text: "分享圖片" });
     const textButton = el("button", { class: "shot-btn shot-copy-question", type: "button", text: "拷貝文字" });
@@ -350,7 +357,7 @@
   }
 
   function copyReadingText(cast, note) {
-    const question = currentQuestion();
+    const question = questionForCopy();
     if (!question) {
       note.textContent = "尚未填寫提問。";
       return;
