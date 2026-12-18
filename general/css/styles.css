@@ -82,7 +82,7 @@ h1 {
   color: var(--ink-soft);
 }
 
-/* 眉題與大標置中。標誌與「請安定心神…」維持靠左。
+/* 眉題、大標與卦標置中。「請安定心神…」維持靠左。
    letter-spacing 在行末留下空隙，以同等 text-indent 補回，置中才不會偏左。 */
 .masthead .eyebrow,
 .masthead h1 {
@@ -706,7 +706,7 @@ body > div[style*="position:fixed"][style*="bottom:14px"] { display: none !impor
   display: block;
   width: 2.6rem;
   height: auto;
-  margin: 0 0 0.7rem;
+  margin: 0 auto 0.7rem;
   color: var(--moss);
 }
 
