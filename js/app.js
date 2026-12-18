@@ -357,21 +357,18 @@
 
   function copyReadingText(cast, note) {
     const question = questionForCopy();
-    if (!question) {
-      note.textContent = "尚未填寫提問。";
-      return;
-    }
     const line = cast.changing && cast.changing[0];
     const changed = line ? changedLine(cast, line) : null;
     if (!line || !changed || !line.label || !line.classical || !changed.label || !changed.classical) {
       note.textContent = "未能拷貝文字。";
       return;
     }
-    const text = [
-      "占問：" + question,
+    const lines = [
       "本卦：" + cast.primary.fullName + " " + line.label + " — " + line.classical,
       "之卦：" + cast.result.fullName + " " + changed.label + " — " + changed.classical,
-    ].join("\n");
+    ];
+    if (question) lines.unshift("占問：" + question);
+    const text = lines.join("\n");
     if (!plainTextSupported()) {
       note.textContent = "此瀏覽器未能拷貝文字。";
       return;
