@@ -381,7 +381,7 @@
       lines.push("——————————————————");
     }
     lines.push("本卦：" + cast.primary.fullName + " " + line.label + " — " + line.classical);
-    lines.push("之卦：" + cast.result.fullName + " " + changed.label + " — " + changed.classical);
+    lines.push("之卦：" + cast.result.fullName);
     const text = lines.join("\n");
     if (!plainTextSupported()) {
       note.textContent = "此瀏覽器未能拷貝文字。";
